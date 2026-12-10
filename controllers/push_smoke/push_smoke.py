@@ -1,6 +1,7 @@
 """Verify one physical bucket push using the stock e-puck wheel motors."""
 
 import os
+from pathlib import Path
 
 from controller import Supervisor
 
@@ -17,7 +18,11 @@ TIME_LIMIT = 12.0
 def finish(robot, passed, description):
     """Report the measured result and exit in batch mode or pause the GUI."""
     status = "PASS" if passed else "FAIL"
-    print(f"BUCKET_SMOKE {status} {description}", flush=True)
+    result = f"BUCKET_SMOKE {status} {description}"
+    print(result, flush=True)
+    receipt = os.environ.get("BUCKET_SMOKE_RECEIPT")
+    if receipt:
+        Path(receipt).write_text(result + "\n", encoding="utf-8")
     if os.environ.get("BUCKET_SMOKE_QUIT") == "1":
         robot.simulationQuit(0 if passed else 1)
     else:

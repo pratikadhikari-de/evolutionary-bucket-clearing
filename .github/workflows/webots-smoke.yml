@@ -36,7 +36,12 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           for trial in 1 2; do
+            export BUCKET_SMOKE_RECEIPT="$RUNNER_TEMP/webots-push-${trial}.txt"
+            status=0
             timeout 90s xvfb-run -a webots --batch --mode=fast --no-rendering \
-              --stdout --stderr worlds/bucket_push_smoke.wbt | tee "trial-${trial}.log"
-            grep -F 'BUCKET_SMOKE PASS' "trial-${trial}.log"
+              --stdout --stderr worlds/bucket_push_smoke.wbt 2>&1 | tee "trial-${trial}.log" || status=$?
+            test -s "$BUCKET_SMOKE_RECEIPT"
+            cat "$BUCKET_SMOKE_RECEIPT"
+            test "$status" -eq 0
+            grep -q '^BUCKET_SMOKE PASS ' "$BUCKET_SMOKE_RECEIPT"
           done
