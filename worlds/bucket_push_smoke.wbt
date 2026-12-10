@@ -1,0 +1,123 @@
+#VRML_SIM R2025a utf8
+
+EXTERNPROTO "../protos/ArenaWall.proto"
+EXTERNPROTO "../protos/Bucket.proto"
+EXTERNPROTO "webots://projects/robots/gctronic/e-puck/protos/E-puck.proto"
+
+WorldInfo {
+  title "Bucket clearing · single push"
+  coordinateSystem "ENU"
+  basicTimeStep 16
+  randomSeed 42
+  optimalThreadCount 1
+  contactProperties [
+    ContactProperties {
+      material1 "arena floor"
+      material2 "bucket"
+      coulombFriction [ 0.25 ]
+      bounce 0
+      bumpSound ""
+      rollSound ""
+      slideSound ""
+    }
+  ]
+}
+Viewpoint {
+  orientation 1 0 0 0.45
+  position 0 -1.65 3.8
+}
+DirectionalLight {
+  ambientIntensity 0.35
+  direction 0.3 0.4 -1
+  intensity 0.55
+}
+PointLight {
+  attenuation 1 0 0.5
+  color 1 0.84 0.52
+  intensity 1.1
+  location -0.95 0.95 0.25
+  radius 4
+}
+Solid {
+  translation 0 0 -0.025
+  name "arena floor and exit apron"
+  contactMaterial "arena floor"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.38 0.41 0.43
+        metalness 0
+        roughness 0.95
+      }
+      geometry DEF FLOOR Box {
+        size 2.4 2.4 0.05
+      }
+    }
+  ]
+  boundingObject USE FLOOR
+}
+
+# The inside faces are at x or y = ±1. The ends leave ±0.15 m open.
+ArenaWall {
+  name "east wall south"
+  translation 1.025 -0.575 0.06
+  size 0.05 0.85 0.12
+}
+ArenaWall {
+  name "east wall north"
+  translation 1.025 0.575 0.06
+  size 0.05 0.85 0.12
+}
+ArenaWall {
+  name "west wall south"
+  translation -1.025 -0.575 0.06
+  size 0.05 0.85 0.12
+}
+ArenaWall {
+  name "west wall north"
+  translation -1.025 0.575 0.06
+  size 0.05 0.85 0.12
+}
+ArenaWall {
+  name "north wall west"
+  translation -0.575 1.025 0.06
+  size 0.85 0.05 0.12
+}
+ArenaWall {
+  name "north wall east"
+  translation 0.575 1.025 0.06
+  size 0.85 0.05 0.12
+}
+ArenaWall {
+  name "south wall west"
+  translation -0.575 -1.025 0.06
+  size 0.85 0.05 0.12
+}
+ArenaWall {
+  name "south wall east"
+  translation 0.575 -1.025 0.06
+  size 0.85 0.05 0.12
+}
+
+# Centre the bounding rectangle of the T on the arena origin.
+ArenaWall {
+  name "central T bar"
+  translation 0 0.25 0.06
+  size 0.8 0.05 0.12
+}
+ArenaWall {
+  name "central T stem"
+  translation 0 -0.025 0.06
+  size 0.05 0.50 0.12
+}
+
+DEF TEST_BUCKET Bucket {
+  name "single push bucket"
+  translation 0.78 0 0.025
+}
+DEF TEST_ROBOT E-puck {
+  translation 0.56 0 0
+  controller "push_smoke"
+  supervisor TRUE
+  window "<none>"
+}

@@ -7,3 +7,6 @@
 # Webots world editor session state.
 *.wbproj
 *.wbproj.bak
+
+# Python bytecode for Webots controllers.
+__pycache__/

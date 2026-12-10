@@ -25,10 +25,38 @@ wheel odometry.
 
 ## Assignment starting point
 
-The sample uses a 2 m by 2 m practice arena and five wooden boxes. The next
-milestone is an assignment-specific world that demonstrates a single
-reproducible bucket push through a gap. It will be the starting point for the
-seeded layouts and for evaluating controllers evolved by the team.
+The original sample uses a 2 m by 2 m practice arena and five wooden boxes.
+The assignment world is [bucket_push_smoke.wbt](worlds/bucket_push_smoke.wbt).
+It has a 2 m by 2 m arena with four 0.30 m gaps, a central T-wall, a light in the
+northwest corner, and one 0.05 m radius orange bucket. The stock e-puck uses its
+0.037 m body radius. This differs from the assignment's 0.08 m default and lets
+us reuse an existing robot and its physical model.
+
+### Single-push check
+
+Open the assignment world in Webots, or launch it from the repository root.
+It starts the e-puck facing the east opening, with the bucket between them.
+The Python controller drives both wheels at a fixed speed and pauses the GUI
+when it records the result.
+
+```sh
+"$WEBOTS_HOME/webots" --mode=realtime --stdout --stderr worlds/bucket_push_smoke.wbt
+```
+
+With Xvfb installed, run the same check in batch mode. The controller prints
+the elapsed simulated time and both positions and exits Webots with the test
+result. A pass requires the bucket centre to cross the east gap while the
+robot footprint stays inside the arena.
+
+```sh
+BUCKET_SMOKE_QUIT=1 xvfb-run -a "$WEBOTS_HOME/webots" --batch --mode=fast \
+  --no-rendering --stdout --stderr worlds/bucket_push_smoke.wbt
+```
+
+The smoke scene uses a fixed start pose and Webots seed 42. The controller's
+position checks use the Webots Supervisor API solely to measure the trial.
+This driving routine is a physics test. The next assignment stage adds
+randomised layouts and evaluates an evolved ANN through the robot's sensors.
 
 ## Upstream
 

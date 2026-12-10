@@ -1,0 +1,39 @@
+name: Webots bucket push
+
+on:
+  push:
+    paths:
+      - ".github/workflows/webots-smoke.yml"
+      - "controllers/push_smoke/**"
+      - "protos/**"
+      - "worlds/bucket_push_smoke.wbt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Webots R2025a
+        run: |
+          curl --fail --location --retry 2 -o /tmp/webots-r2025a.deb \
+            https://github.com/cyberbotics/webots/releases/download/R2025a/webots_2025a_amd64.deb
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends /tmp/webots-r2025a.deb xvfb xauth
+      - name: Verify the push in two fresh simulations
+        env:
+          BUCKET_SMOKE_QUIT: "1"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          for trial in 1 2; do
+            timeout 90s xvfb-run -a webots --batch --mode=fast --no-rendering \
+              --stdout --stderr worlds/bucket_push_smoke.wbt | tee "trial-${trial}.log"
+            grep -F 'BUCKET_SMOKE PASS' "trial-${trial}.log"
+          done
