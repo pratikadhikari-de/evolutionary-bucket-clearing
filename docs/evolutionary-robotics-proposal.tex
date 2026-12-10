@@ -1,0 +1,682 @@
+% Build from the repository root with:
+% latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=/tmp/evorob-report docs/evolutionary-robotics-proposal.tex
+% Keep this source under version control. Build products belong outside the checkout.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=22mm,headheight=16pt]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{HTML}{18324D}
+\definecolor{teal}{HTML}{17665E}
+\definecolor{pale}{HTML}{EEF5F4}
+\definecolor{slate}{HTML}{42566B}
+\definecolor{amber}{HTML}{B26421}
+\hypersetup{
+  pdftitle={Evolving a Bucket-Clearing Robot in Webots},
+  pdfsubject={Evolutionary Robotics, Task Sheet 1},
+  pdfauthor={Task Sheet 1 project team},
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=teal
+}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\fboxsep}{7pt}
+\renewcommand{\arraystretch}{1.2}
+\setlist{nosep,leftmargin=*}
+\setcounter{tocdepth}{1}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+% Use \studyguidefalse to omit the study material from the submission build.
+\newif\ifstudyguide
+\studyguidetrue
+\newcommand{\reportstate}{Technical proposal}
+\newcommand{\pending}[1]{\textcolor{amber}{\textbf{Pending.} #1}}
+\newcommand{\study}[1]{\ifstudyguide\par\smallskip\noindent
+  \colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\textbf{Study note.} #1}}\par\smallskip\fi}
+\newcommand{\evidencefigure}[3]{%
+  \begin{figure}[htbp]\centering
+  \IfFileExists{#1}{\includegraphics[width=.94\linewidth]{#1}}{%
+    \fbox{\parbox[c][18mm][c]{.89\linewidth}{\centering\small\pending{#2}}}}%
+  \caption{#3}\end{figure}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{slate}{Evolutionary Robotics \enspace / \enspace Task Sheet 1}}
+\fancyhead[R]{\small\textcolor{slate}{\reportstate}}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\tikzset{
+  box/.style={draw=teal,fill=pale,rounded corners=3pt,align=center,
+    font=\small,minimum height=9mm,text width=30mm},
+  line/.style={-{Stealth[length=2mm]},thick,draw=teal}
+}
+
+\begin{document}
+
+{\color{teal}\large\bfseries EVOLUTIONARY ROBOTICS \enspace / \enspace TASK SHEET 1}
+
+\vspace{7mm}
+{\color{navy}\Huge\bfseries Evolving a Bucket-Clearing\\[2pt] Robot in Webots\par}
+\vspace{3mm}
+{\large Technical proposal, oral-exam guide, and draft submission report\par}
+\vspace{4mm}
+{\color{slate} Winter semester 2026 \enspace $\cdot$ \enspace Project team details in Section~\ref{sec:submission}\par}
+
+\vspace{6mm}
+\textbf{Research question.}
+Can a neural controller evolved in Webots learn to clear randomly placed buckets
+while staying inside the arena, and does crossover improve held-out performance
+under an equal evaluation budget?
+
+\textbf{Proposed method.}
+Reuse the Cyberbotics e-puck and the project’s verified Webots scene. Build a
+seeded evaluation runner, evolve a compact neural controller, and compare
+mutation-only evolution with crossover plus mutation. Run five independent
+evolution seeds per configuration and assess the selected controllers on unseen
+layouts.
+
+\textbf{Verified starting point.}
+The stock e-puck physically pushed one bucket through the east gap on two
+fresh Webots R2025a runs. Both runs reported \(5.888\,\mathrm{s}\) simulated
+time and a robot centre near \(x=0.9133\,\mathrm{m}\) at scoring. This is
+evidence for the fixed-layout physics trial. The trial uses a fixed wheel
+command and is separate from the proposed evolutionary experiments.
+\href{https://github.com/pratikadhikari-de/evolutionary-bucket-clearing/actions/runs/48559183001}{CI logs}
+\enspace
+\href{https://github.com/pratikadhikari-de/evolutionary-bucket-clearing/commit/8fd800ec68b341f611315a936be1b9794db8f396}{Verified revision}.
+
+\textbf{Report status.}
+Proposed settings and empty result fields remain provisional. Replace them
+with measured evidence before submission. The study appendix is for rehearsal
+and can be omitted from the submitted version.
+
+\vspace{2mm}
+\tableofcontents
+
+\clearpage
+\section{Problem definition and experimental scope}
+\label{sec:scope}
+
+The robot clears buckets by physical contact. It can drive forward or backward
+and turn by commanding its two wheels independently. Its controller observes
+onboard sensors. It must operate despite variation in initial layouts, sensor
+readings, and motor response. The assignment requires both headless evaluation
+and a visual demonstration \cite{task}.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}L{.24\linewidth}Y Y@{}}
+\toprule
+Element & Assignment setup & Implementation and test \\
+\midrule
+Arena & \(2\,\mathrm{m}\) square, four \(0.30\,\mathrm{m}\) gaps,
+central T-wall and corner light. & Reuse the verified world geometry and
+retain a floor apron beyond the gap for observing the crossing. \\
+Bucket & Circular, radius \(0.05\,\mathrm{m}\), physically pushable. &
+Reuse the dynamic orange cylinder. Count each bucket once when its centre
+crosses the boundary through a gap. \\
+Robot & Circular differential-drive robot. The sheet suggests a radius of
+\(0.08\,\mathrm{m}\). & Reuse the stock e-puck and its roughly
+\(0.037\,\mathrm{m}\) body radius. Use the existing conservative
+\(0.040\,\mathrm{m}\) footprint for boundary checks and verify clearance in
+the simulated scene. \\
+Episode & Random initial pose and \(N=3\) to \(7\) buckets in the full
+task. \(60\,\mathrm{s}\) maximum. & Sample without overlaps. Stop on full
+clearance, robot boundary violation, or timeout. Use the simulation clock. \\
+Control & At least eight proximity readings, two light readings, and a
+bucket-distinguishing sensor. & Use the e-puck sensors and a compact colour
+summary. Calibrate the chosen inputs before training. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Curriculum and acceptance checks}
+
+\begin{enumerate}
+\item \textbf{Fixed single bucket.} Start behind the bucket and face an exit.
+  The fixed wheel-command check proves physical motion. Later run an evolved
+  ANN on this layout to check the full control and scoring loop.
+\item \textbf{Random single bucket.} Vary the poses and heading. Log approach,
+  contact, and exit. This reveals where the controller loses the bucket or
+  fails to sustain a push.
+\item \textbf{Full task.} Enable all buckets and noise. Require correct
+  episode accounting and reproducibility before launching final evolution.
+\end{enumerate}
+
+\textbf{Choice and alternative.} The smaller stock robot lets us reuse a
+tested drivetrain, contact geometry, and sensor model. A custom-sized robot
+would require retuning wheel geometry and contacts. The size change matters
+for interpretation because it gives the robot more room around obstacles and
+inside gaps. Use the stock size throughout the comparison and state it
+alongside the results.
+
+\study{An evolutionary robotics experiment can evolve the controller, the
+body, or both. This experiment holds the body fixed. Its search space consists
+of controller parameters, and its evidence applies to this simulated robot
+and arena.}
+
+\clearpage
+\section{Webots experiment architecture}
+\label{sec:simulator}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=6mm]
+\node[box] (sensors) {Noisy onboard\\sensor readings};
+\node[box,right=of sensors] (ann) {ANN\\forward pass};
+\node[box,right=of ann] (wheels) {Bounded wheel\\commands};
+\node[box,right=of wheels] (world) {Webots\\physics step};
+\node[box,below=12mm of world] (supervisor) {Supervisor\\positions and events};
+\node[box,left=of supervisor] (metrics) {Episode log\\and fitness};
+\draw[line] (sensors) -- (ann);
+\draw[line] (ann) -- (wheels);
+\draw[line] (wheels) -- (world);
+\draw[line] (world) -- (supervisor);
+\draw[line] (supervisor) -- (metrics);
+\draw[line] (world.north) -- ++(0,5mm) -| (sensors.north);
+\end{tikzpicture}
+\caption{Control loop and measurement path. The ANN receives only the
+onboard observation vector. The Supervisor reads world state for resets and
+measurement \cite{webots}.}
+\end{figure}
+
+\subsection{Reset and recording protocol}
+
+\begin{enumerate}
+\item Sample a valid seed-derived layout, reset poses and physics, clear
+  episode counters, and zero wheel commands. Allow a documented settling and
+  sensor warm-up interval. Start the experimental clock after warm-up.
+\item Use a fixed control interval that is a multiple of the Webots physics
+  step. The verified scene uses \(16\,\mathrm{ms}\) physics steps. Pilot
+  \(32\,\mathrm{ms}\) as a control interval and check sensor cadence and
+  compute cost.
+\item At each step, read the sensors, apply the ANN and motor limits, then
+  record exits, boundary checks, and contact events. Log contact onsets
+  rather than counting a sustained contact at each step. Exclude routine
+  floor contacts and distinguish intended bucket contact from wall contact
+  where the physics API permits.
+\item Mark exits from consecutive bucket positions. At the interpolated
+  boundary crossing, check that the bucket fits laterally within the gap.
+  Latch each bucket’s exit once. For robot safety, check the footprint
+  against all four arena boundaries.
+\item Save summary metrics for every episode. Save poses, relevant sensor
+  readings and commands for selected replays. Flag infrastructure errors
+  separately from controller failures.
+\end{enumerate}
+
+\subsection{Verification before evolution}
+
+\begin{tabularx}{\linewidth}{@{}L{.24\linewidth}Y@{}}
+\toprule
+Check & Pass condition \\
+\midrule
+A $\rightarrow$ B $\rightarrow$ A & Both A runs restore the same start
+geometry, zero residual velocity, and controller state. Compare outcomes
+with the same scripted actions and noise seed. If native sensor randomness
+varies after resets, document it and measure replay agreement. \\
+Sensors & Show responses to an empty view, a wall, and a bucket on each side.
+Test in the headless configuration used to evolve controllers. \\
+Episode events & Score exactly one valid exit. Demonstrate timeout and
+boundary failure in controlled runs. \\
+Throughput & Time a batch of representative 60-second episodes at the final
+sensor cadence. Compare worker counts and record startup, sustained rate,
+and hardware. \\
+\bottomrule
+\end{tabularx}
+
+\clearpage
+\section{Task 1 \texorpdfstring{\enspace}{ } Genotype and phenotype}
+\label{sec:genotype}
+
+The proposed fixed topology is \(13\rightarrow8\rightarrow2\). The inputs
+are eight proximity channels, two front light channels, and three camera
+features. The camera features represent orange-pixel occupancy in the left,
+centre, and right image regions. Calibrate the channel order, scaling, and
+colour threshold against recorded frames. Log the settings with each run.
+Sensor noise is applied before clipping observations to their valid bounds.
+Motor noise is applied to the command before the final actuator clamp.
+Record noise magnitudes and units and use separate seed streams for layout
+and injected noise.
+
+Let \(x\in\mathbb{R}^{13}\) be the normalised observation. Decode the genome
+into \(W_h\in\mathbb{R}^{8\times13}\), \(b_h\in\mathbb{R}^{8}\),
+\(W_o\in\mathbb{R}^{2\times8}\), and \(b_o\in\mathbb{R}^{2}\). The policy is
+\[
+  h=\tanh(W_h x+b_h), \qquad
+  u=\tanh(W_o h+b_o), \qquad
+  \omega_i=\operatorname{clip}\!\left(\omega_{\max}u_i+\eta_i,\,
+                      -\omega_{\max},\,\omega_{\max}\right).
+\]
+Here \(\eta_i\) is the seeded motor perturbation in radians per second.
+\(\omega_{\max}\) is the configured speed limit, bounded by the motor model.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=6mm]
+\node[box] (wh) {\(W_h\) weights\\genes 1--104};
+\node[box,right=of wh] (bh) {\(b_h\) biases\\genes 105--112};
+\node[box,right=of bh] (wo) {\(W_o\) weights\\genes 113--128};
+\node[box,right=of wo] (bo) {\(b_o\) biases\\genes 129--130};
+\draw[line] (wh) -- (bh);
+\draw[line] (bh) -- (wo);
+\draw[line] (wo) -- (bo);
+\end{tikzpicture}
+\caption{Proposed gene order. Read each weight matrix row by row, with one
+row per receiving neuron. The two output rows command the left wheel and
+right wheel in that order. Gene numbers shown here start at one.}
+\end{figure}
+
+For \(I\) inputs, \(H\) hidden neurons, and \(O\) outputs,
+\[
+  L=IH+H+HO+O=(I+1)H+(H+1)O=130
+\]
+for the proposed network. Initialise each gene uniformly in \([-1,1]\)
+and limit subsequent genes to \([-3,3]\). Test decoding with a known vector
+and verify motor scaling at the output limits. Save the observation order,
+genome order, and network sizes with each checkpoint.
+
+\textbf{Choice and alternative.} The feedforward controller has a compact,
+continuous search space suitable for Gaussian mutation. The camera summary
+reduces input dimensions relative to evolving weights for every pixel.
+Recurrence could help if the robot often loses an important cue after
+turning, but it introduces hidden state and reset requirements. Use failure
+trajectories to justify any later comparison with memory.
+
+\study{The genotype is the encoded vector. Decoding it produces the ANN
+policy. The policy and its interaction with the physical scene produce the
+behaviour that measurements can score. A feedforward policy can still
+produce sequences of actions as the sensor readings change.}
+
+\clearpage
+\section{Task 2 \texorpdfstring{\enspace}{ } Fitness and failure analysis}
+\label{sec:fitness}
+
+Let \(N\) be the initial bucket count and \(R\) the count removed.
+For bucket \(i\), let \(d_i^0\) be its initial distance to the nearest gap
+centre and \(d_i^T\) its final distance. Set \(d_i^T=0\) after a scored exit.
+Use \(D=2\sqrt{2}\,\mathrm{m}\), the arena diagonal, as a simple distance
+scale. The proposed episode score is
+\[
+ P=\operatorname{clip}_{[0,1]}\!\left(\frac{1}{ND}
+       \sum_{i=1}^{N}(d_i^0-d_i^T)\right), \qquad
+ F=\begin{cases}
+ R/N + 0.05P & \text{if the robot stays inside the arena},\\
+ 0 & \text{if the robot violates the boundary}.
+ \end{cases}
+\]
+\(F\) is an optimisation score. The reported task metric is \(100R/N\)
+percent. The shaping term contributes at most \(0.05\), below the \(1/7\)
+increase for one additional removal in a seven-bucket episode. Thus a
+valid run with one extra removal on the same layout outranks any shaping
+advantage in another valid run on that layout.
+
+For genotype \(\boldsymbol{g}\), average over \(K\) episode seeds:
+\[
+  \overline F(\boldsymbol{g})=\frac{1}{K}\sum_{k=1}^{K}F_k.
+\]
+Use the same evaluation seeds for candidates compared within a generation.
+Rotate training layouts across generations while preserving the logged seed
+schedule. Re-evaluate the elite under the new schedule and record its current
+score. The rerun environments used to pick saved checkpoints remain separate
+from the held-out test environments.
+
+\subsection{Potential exploits and diagnostic replays}
+
+\begin{tabularx}{\linewidth}{@{}L{.24\linewidth}Y Y@{}}
+\toprule
+Behaviour & Why it can mislead & Proposed safeguard or diagnostic \\
+\midrule
+Spinning or repeated wall-following & A travel-distance reward would
+give credit even without moving a bucket. & Give progress credit only for
+net bucket displacement toward a gap. \\
+Pushing a bucket back and forth & Summing favourable movement at
+every step can count the same progress repeatedly. & Compare initial
+and final distances once per bucket. \\
+Pushing into the T-wall & Straight-line distance can fall even when
+the bucket becomes wedged. & Keep shaping small and inspect the trajectory.
+If this is a frequent failure, test A* on occupancy cells inflated by
+the bucket radius. \\
+Exiting behind a bucket & A count-only score could reward leaving
+the arena with the bucket. & Verify the robot footprint throughout the
+trial and assign zero fitness to a violation. \\
+\bottomrule
+\end{tabularx}
+
+\study{Manhattan distance is a distance formula. A* can use it as a
+heuristic on a four-neighbour grid. Obstacle-aware progress comes from the
+length of the path found through free cells. Even that path describes the
+bucket’s clearance and may omit room for the robot to push it.}
+
+\clearpage
+\section{Tasks 3--5 \texorpdfstring{\enspace}{ } Evolution and tuning}
+\label{sec:evolution}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=6mm]
+\node[box] (pop) {Population\\of genomes};
+\node[box,right=of pop] (eval) {Seeded Webots\\evaluation};
+\node[box,right=of eval] (select) {Tournament\\and elite};
+\node[box,right=of select] (mutate) {Variation\\and replacement};
+\draw[line] (pop) -- (eval);
+\draw[line] (eval) -- (select);
+\draw[line] (select) -- (mutate);
+\draw[line] (mutate.south) -- ++(0,-5mm) -| (pop.south);
+\end{tikzpicture}
+\caption{Proposed generational loop. The comparison changes the use of
+crossover inside variation. The other settings and evaluation budget are
+matched.}
+\end{figure}
+
+\textbf{Pseudocode.}
+\begin{enumerate}
+\item Initialise \(P_{\mathrm{pop}}\) bounded genomes from an evolution seed.
+\item For each evaluated generation, evaluate every genome on the same \(K\)
+  scheduled episode seeds. Log best and mean training fitness.
+\item At the planned validation checkpoints, re-evaluate the current candidate
+  on a fixed validation schedule and save the best validation-scoring genome.
+\item Unless this is the last generation, carry one elite unchanged.
+  Fill the other slots using size-three tournaments, optional crossover,
+  mutation, and clipping. Resume at step 2.
+\end{enumerate}
+
+\textbf{Selection.} A tournament picks the strongest of a small sample.
+Size three gives fitter genomes an advantage while allowing other parents
+to reproduce. Elitism retains one candidate, and its fitness is measured
+again with the new layouts. Deterministic selection of only the best would
+reduce the range of parents available to explore different behaviours.
+
+\textbf{Crossover.} In the crossover configuration, propose activating
+arithmetic crossover on \(50\%\) of offspring. Use a randomly sampled
+\(\alpha\in[0,1]\) and construct the genome
+\(\alpha \boldsymbol g_a+(1-\alpha)\boldsymbol g_b\). Otherwise copy one
+parent. Apply the same mutation operator to offspring in both configurations.
+Two neural networks can implement the same behaviour with hidden neurons
+in different orders. An index-by-index blend can mix those different
+conventions, so measure whether crossover helps before choosing it.
+
+\textbf{Mutation.} Independently perturb each gene with probability \(0.05\)
+using zero-mean Gaussian noise with proposed \(\sigma=0.20\). Clip to
+\([-3,3]\). This changes an expected \(130(0.05)=6.5\) genes per offspring
+before clipping. Small steps can preserve useful behaviour. Larger steps
+can escape a stall and can also break previously useful responses.
+
+\begin{tabularx}{\linewidth}{@{}L{.30\linewidth}Y Y@{}}
+\toprule
+Setting & Candidate values for pilots & Evidence to use \\
+\midrule
+Width and mutation & Width 8; consider 4 or 12 only if the pilot indicates
+under- or over-capacity. Compare \(\sigma=0.10,0.20,0.40\) and a nearby
+gene rate if affordable. & Validation removal, time to first removal,
+variation across seeds, and cost. \\
+Population, generations, episodes & Candidates 16 or 24, evaluated
+generations 15 or 24, episodes 2 or 3. & Episode throughput and stability
+when evaluating on additional training seeds. \\
+Selection, crossover, elite & Size 3, crossover 0 or 0.50, one elite.
+Compare size 2 or no elite only as time allows. & Explain the trade-off
+and label defaults retained without a dedicated sweep. \\
+Episode duration & \(60\,\mathrm{s}\) for final comparisons. &
+Assignment default. A shorter curriculum run is acceptable if recorded. \\
+\bottomrule
+\end{tabularx}
+
+\clearpage
+\section{Task 6 \texorpdfstring{\enspace}{ } Experimental design}
+\label{sec:experiments}
+
+\subsection{Seeds, comparison, and compute}
+
+Use three disjoint sets: training episodes for fitness, validation episodes
+for tuning and checkpoint selection, and held-out episodes for final
+assessment. Pair the mutation-only and crossover runs on the five evolution
+seeds, matching initial populations and per-generation episode schedules
+where practical. Use separate streams for initialisation, variation, layouts,
+and injected noise. Log all realised seeds. Use identical final test layouts
+for the compared controllers.
+
+Pilot throughput on representative layouts with the camera and noise enabled.
+A candidate budget of \(24\times24\times3\times2\times5\) costs
+\(17{,}280\) training episodes. A smaller alternative,
+\(16\times15\times2\times2\times5\), costs \(4{,}800\). These counts include
+all generations, including the first, with every candidate evaluated in each
+scheduled episode. Keep five evolution seeds per configuration. Count pilots,
+validation, and testing separately. Record hardware, workers, and elapsed time.
+
+\subsection{How to analyse the outcomes}
+
+\begin{tabularx}{\linewidth}{@{}L{.27\linewidth}Y@{}}
+\toprule
+Question & Analysis \\
+\midrule
+Does evolution improve? & For each generation, compute best and population
+mean training fitness per seed. Plot the five-seed mean and a specified
+spread band. A generation schedule uses a common distribution but may
+contain layouts of different difficulty. Fixed validation checkpoints help
+interpret changes. \\
+Does crossover help? & Compare paired runs at equal evaluation counts.
+Report the paired validation and held-out removal differences, the spread
+across seeds, and any systematic failure cases. Keep claims descriptive with
+five pairs. \\
+Does performance transfer? & Evaluate the validation-selected champion on
+at least five held-out layouts. If resources permit, also test the
+validation-selected controller from each run and describe between-run
+variation separately. \\
+How fast does it finish? & Report elapsed simulated time and completed
+episodes. Plot full-clearance times for completed episodes with their
+sample count. Report timeout and boundary termination counts separately.
+If there are no completed episodes, report that directly. \\
+Why does it fail? & During replays, check whether the robot finds the
+bucket, recognises it, makes contact, keeps contact, and takes it through
+a gap. Inspect sensor readings and wheel commands at the observed break. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Results to add after running experiments}
+
+\begin{tabularx}{\linewidth}{@{}Y Y Y Y@{}}
+\toprule
+Configuration & Final validation removal & Held-out removal & Total compute \\
+\midrule
+Mutation only & Pending & Pending & Pending \\
+Crossover and mutation & Pending & Pending & Pending \\
+\bottomrule
+\end{tabularx}
+
+\pending{Add pilot evidence, final settings and run IDs, seed lists,
+device details, timings, and clearance and timeout counts.}
+
+\clearpage
+\section{Task 7 \texorpdfstring{\enspace}{ } Replays and measurable results}
+\label{sec:results}
+
+The submission should close with three distinct, replayable successes.
+Use the validation-selected controller and identify its checkpoint.
+Choose cases from the test distribution where feasible. For an intentionally
+constructed challenge, label it as such and explain how it differs from
+the held-out random sample. Do not select only the maximum-scoring runs.
+
+\begin{tabularx}{\linewidth}{@{}L{.26\linewidth}Y Y@{}}
+\toprule
+Candidate replay & Evidence to save & Selection rule \\
+\midrule
+Unseen start and layout & Seed, checkpoint, removal \(R/N\), elapsed
+simulated time, and trajectory. & Choose a success close to the typical
+successful replay. Report its rank or percentile in the test set. \\
+Near a corner & Bucket path, contacts, and how the robot turns or pushes
+toward a gap. & Select a genuine near-corner success. Label a deliberately
+placed case as a challenge. \\
+Many buckets & Initial count, exit order, time, and what the robot does
+after losing contact. & Choose a successful high-count case. An eight-bucket
+episode is an optional challenge beyond the default 3--7 range. \\
+\bottomrule
+\end{tabularx}
+
+\evidencefigure{results/figures/fitness-curves.pdf}
+  {Generate the training curves from raw logs.}
+  {Best and mean fitness across independent seeds, with a labelled spread band.}
+\evidencefigure{results/figures/held-out-boxplots.pdf}
+  {Generate removal and completion-time distributions.}
+  {Held-out removal percentages and completion times. Report timeouts separately.}
+\evidencefigure{results/figures/representative-trajectories.pdf}
+  {Render the success and failure traces with their replay seeds.}
+  {Representative trajectories, with start poses, exits, and status labelled.}
+
+\textbf{Discussion to complete.}
+Explain how the evidence supports the chosen configuration. State which
+behaviours recur and which depend on particular scenarios. To test a claim
+about use of light, compare paired replays with the same controller and
+layout using normal versus masked light inputs. A failure at the T-wall
+can reflect insufficient coverage, steering, or the fitness shortcut in
+Section~\ref{sec:fitness}. Use the sensor and action trace to distinguish
+these possibilities. State the limitations of a fixed robot, simulation
+contact model, small seed count, and any success scenarios that remain
+unverified.
+
+\clearpage
+\section{Development schedule and submission handoff}
+\label{sec:submission}
+
+The ten-hour schedule is a working budget. Update it after measuring
+rollout speed. The first dependency is a trustworthy episode runner, so
+trainer work can begin while sensor calibration and throughput checks finish
+where this can be done without changing the observation contract.
+
+\begin{tabularx}{\linewidth}{@{}L{.15\linewidth}Y Y@{}}
+\toprule
+Hours & Work & Exit condition \\
+\midrule
+0--2 & Reset and seeded placement, sensors, noise, and throughput. &
+A--B--A replay and sensor checks pass. Choose a feasible episode budget. \\
+2--4 & ANN decoding, scoring, training loop, and curriculum pilots. &
+ANN produces legal wheel commands and the pipeline records at least one
+clearance on the simple stage. Record fallback choices if it stalls. \\
+4--7 & Ten final runs, or the smaller equal budget if required. Draft
+methods and prepare plots while runs execute. &
+Every completed run has a checkpoint, configuration, seed schedule, and
+logs. Recover and record failed jobs. \\
+7--9 & Held-out assessment, representative replays, figures, and
+discussion. & Disclose any missing success cases or incomplete results.
+All reported figures trace to raw data. \\
+9--10 & Verify the README commands and rehearse the demo and oral
+explanations. & Fresh-checkout reproduction, assignment checklist, and
+team review. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Reproducibility and presentation}
+
+Provide a single documented command to exercise the evaluation pipeline
+end to end. Also expose commands for a full evolution run, evaluating a
+saved genome, replaying one episode, and regenerating the report figures.
+Keep simulator, ANN, evolution, evaluation, and plotting responsibilities
+separate. Document every function, prefer comments that explain design
+choices, and store experiment settings in one config. Record simulator version,
+dependency pins, code revision, config, seeds, genome files, raw logs, and
+time accounting. Use the live demo to test new random layouts. Plan the
+20--30 minute presentation, including Q\&A, around the seven tasks and close
+with the replay evidence.
+
+\subsection{Team record and AI assistance}
+
+\begin{tabularx}{\linewidth}{@{}L{.27\linewidth}Y@{}}
+\toprule
+Team member & Contribution and verification performed \\
+\midrule
+\emph{Add name} & \emph{Add implementation, experiment, writing, or review contributions.} \\
+\emph{Add name} & \emph{Add implementation, experiment, writing, or review contributions.} \\
+\emph{Add third member if applicable} & \emph{Add actual contributions.} \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Draft disclosure.} ChatGPT assisted with selecting and importing
+the Webots baseline, implementing the simulator setup and the fixed-push
+check, and drafting this proposal and its teaching material. Update this
+statement to reflect all later assistance and identify which parts the team
+reviewed, modified, and verified. Every team member should be able to trace
+the code and explain its engineering choices, in line with the task sheet
+\cite{task}.
+
+\ifstudyguide
+\clearpage
+\appendix
+\section{Oral-exam study guide}
+\label{sec:study}
+
+Practise answering each question in about 30 seconds. Start with the concept,
+then give one concrete example from the project and one piece of evidence
+you would show. The oral exam covers the wider course \cite{intro,ea}.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{.31\linewidth}Y@{}}
+\toprule
+Question & Answer to be able to explain \\
+\midrule
+What evolves? & The EA changes the genome, which holds weights and
+biases. The ANN uses that genome to turn sensor observations into two
+wheel speeds. The Supervisor measures behaviour and the EA uses the scores. \\
+Genotype and phenotype? & The 130 numbers are the genotype. The decoded
+controller is the phenotype in this experiment. Behaviour is observed when
+the controller runs in the robot and interacts with the environment. \\
+Why normalise by \(N\)? & Clearing two of three and two of seven is
+\(66.7\%\) versus \(28.6\%\). Averaging the percentages weights the layouts
+equally. Pooling buckets would give larger layouts more influence. \\
+Why give partial credit? & Early candidates often remove zero buckets.
+Net movement toward a gap gives learning pressure before the first exit.
+Keep reward weight bounded and replay cases where the T-wall can mislead it. \\
+Why several seeds? & A candidate can look excellent on one easy layout
+or under one lucky mutation. Repeated evolution and unseen layouts expose
+variation in training and generalisation. \\
+What can crossover break? & Networks can rearrange hidden neurons and
+still compute the same function. Pairing genes by array index may blend
+neurons that do different jobs. Compare against mutation-only evolution. \\
+When does memory help? & A reactive controller uses the current
+observation. Memory may help if the robot loses a bucket from view while
+turning and needs to act on a previous sighting. Find replay evidence first. \\
+What are morphology and reality gap? & Morphology is the physical form,
+such as wheel spacing or body size. The reality gap is the difference
+between simulated and physical performance. Sensor and motor noise tests
+help study robustness, while a physical experiment would be needed to
+measure real-world transfer. \\
+\bottomrule
+\end{tabularx}}
+
+\textbf{One diagnostic exercise.}
+If the robot scores \(100\%\) on one of five layouts and zero on four,
+report the mean removal (\(20\%\)) and the variation. Replay a success and
+a failure. Check whether it sees the bucket, approaches it, and continues
+to push after contact. To evaluate suspected sensor noise, hold the layout
+and motor noise fixed while changing only sensor noise.
+
+\textbf{One code-tracing exercise.}
+Take a saved genome and one recorded observation. Find the first hidden
+weight row, compute that neuron’s activation, and follow it into the
+left and right outputs. Then find where the same episode’s bucket crossing
+is counted and where its score is used in parent selection.
+\fi
+
+{\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\bibitem{task} Evolutionary Robotics course, \emph{Task Sheet 1: Evolving a
+Neural Controller for a Bucket-Clearing Robot}, winter semester 2026.
+\bibitem{intro} Javad Ghofrani, \emph{Evolutionary Robotics 1: Introduction},
+course slides, winter semester 2026.
+\bibitem{ea} Javad Ghofrani, \emph{Evolutionary Robotics 3: Evolutionary
+Algorithms}, course slides, winter semester 2026.
+\bibitem{webots} Cyberbotics, \emph{Webots R2025a: Webots Reference Manual},
+\href{https://github.com/cyberbotics/webots/blob/R2025a/docs/reference/supervisor.md}{Supervisor API},
+and
+\href{https://github.com/cyberbotics/webots/tree/c6793d8f7230a311c4bc2a3101d9f1a8bc0aa01b/projects/robots/gctronic/e-puck}{e-puck sample and model},
+revision \texttt{c6793d8}.
+\end{thebibliography}}
+
+\end{document}
