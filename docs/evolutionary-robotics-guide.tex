@@ -1,4 +1,4 @@
-% Build: latexmk -pdf -interaction=nonstopmode -halt-on-error evolutionary-robotics-guide-r04.tex
+% Build: latexmk -pdf -interaction=nonstopmode -halt-on-error evolutionary-robotics-guide.tex
 \documentclass[11pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern,microtype,amsmath,amssymb,booktabs,tabularx,array,enumitem,xcolor,fancyhdr,tikz,hyperref}
@@ -9,7 +9,7 @@
 \definecolor{pale}{HTML}{EEF5F4}
 \definecolor{slate}{HTML}{42566B}
 \definecolor{amber}{HTML}{B26421}
-\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=teal,pdftitle={Evolutionary robotics - Building blocks of learning R0.4}}
+\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=teal,pdftitle={Evolutionary robotics - Building blocks of learning R0.5}}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
 \setlist{nosep,leftmargin=*}
@@ -23,14 +23,14 @@
 \newcommand{\project}[1]{\par\medskip\textbf{In our project.} #1\par}
 \pagestyle{fancy}
 \fancyhf{}\fancyhead[L]{\small\textcolor{slate}{Evolutionary Robotics / Learning foundations}}
-\fancyhead[R]{\small\textcolor{slate}{R0.4}}
+\fancyhead[R]{\small\textcolor{slate}{R0.5}}
 \fancyfoot[L]{\small\textcolor{slate}{Technical reference \enspace | \enspace 10 December 2026}}\fancyfoot[R]{\small\thepage}\renewcommand{\headrulewidth}{0.35pt}
 \tikzset{block/.style={draw=teal,fill=pale,rounded corners=2pt,align=center,font=\small,text width=29mm,minimum height=10mm},flow/.style={-{Stealth[length=2mm]},thick,draw=teal}}
 \begin{document}
-{\color{teal}\small\bfseries TECHNICAL STUDY GUIDE \hfill R0.4}\par
+{\color{teal}\small\bfseries TECHNICAL STUDY GUIDE \hfill R0.5}\par
 {\color{navy}\Huge\bfseries Evolutionary robotics\par}
 {\large\color{slate}From physical movement to learned behaviour}\par
-Learn the system one building block at a time. Each block introduces a general concept, works through a small example and connects it to our Webots bucket-clearing robot. No assignment knowledge is needed to follow the sequence.
+Learn the system one building block at a time. Each block introduces a general concept, works through examples and connects it to our Webots bucket-clearing robot. Block 04 contains ten detailed lessons on policies and neural networks. No assignment knowledge is needed to follow the sequence.
 \begin{center}
 \begin{tikzpicture}[node distance=4mm]
 \node[block,text width=32mm](a){01 Physical world};\node[block,text width=32mm,right=of a](b){02 Sensing};\node[block,text width=32mm,right=of b](c){03 Control loop};\node[block,text width=32mm,right=of c](d){04 Neural policy};
@@ -117,32 +117,282 @@ A Supervisor is useful for evaluation and resetting. It can know exact poses, bu
 \project{The existing fixed push uses equal wheel speeds of 3 rad/s, independent of sensors. Its 5.888 s reported clearance and successful \href{https://github.com/pratikadhikari-de/evolutionary-bucket-clearing/actions/runs/48559183001}{CI run} establish a starting point. The proposed next layer is a seeded episode runner with a 32 ms control interval, verified exits and boundary checks. Confirm repeatability with an A--B--A reset test before evolution.}
 \checkq{Why cannot a successful fixed command prove a learned policy?}{It does not adapt to sensor changes or random layouts. A learned closed-loop policy must respond to its observations.}
 \clearpage
-\blocktitle{04}{Neural networks as policies}{Learn how an observation becomes a motor command and how parameters encode a policy.}
-\sub{A single neuron}
-A neuron takes a weighted sum of its inputs, adds a bias, and applies an activation function. For two inputs, $h=\tanh(w_1x_1+w_2x_2+b)$. Weights control influence, the bias shifts the response and the activation introduces nonlinearity. The $\tanh$ function maps real numbers into $(-1,1)$, which suits signed motor commands.
+\blocktitle{04A}{Policies: how an agent makes decisions}{Start with the decision-making problem before introducing neural networks.}
+\sub{State, observation, action and policy}
+An agent acts on an environment. The true state $s_t$ describes everything relevant at time $t$: robot pose, bucket poses, velocities and contacts. The observation $x_t$ contains only information available to the agent. An action $a_t$ is a command that the agent can execute. A \emph{policy} is the rule used to select the action. In its simplest deterministic form,
+\[x_t=\operatorname{observe}(s_t),\qquad a_t=\pi_{\boldsymbol\theta}(x_t),\qquad s_{t+1}\sim p(\cdot\mid s_t,a_t).\]
+Here $\boldsymbol\theta$ denotes policy parameters (not robot heading), and $p$ describes the environment's transition law, possibly with noise. The next observation comes from the changed world. The policy does not directly set the next state.
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+\node[block,text width=30mm](s){World state\\$s_t$};
+\node[block,text width=30mm,right=of s](x){Observation\\$x_t$};
+\node[block,text width=30mm,right=of x](p){Policy\\$\pi_{\boldsymbol\theta}$};
+\node[block,text width=30mm,right=of p](a){Action\\$a_t$};
+\node[block,text width=38mm,below=11mm of p](w){Physics / transition\\$s_t\rightarrow s_{t+1}$};
+\draw[flow](s)--(x);\draw[flow](x)--(p);\draw[flow](p)--(a);\draw[flow](a.south)|-(w.east);\draw[flow](w.west)-|node[pos=.25,below,font=\scriptsize]{next step}(s.south);
+\end{tikzpicture}
+\figcap{A policy chooses what to do; the world determines what actually happens.}
+\end{center}
+\sub{A policy need not be a neural network}
+\par\smallskip
+\begin{tabularx}{\linewidth}{@{}L{.27\linewidth}Y@{}}
+\toprule Representation & Example and limitation \\\midrule
+Fixed command & Drive both wheels at 3 rad/s; open-loop, ignores new observations. \\
+Rule-based policy & If left proximity is high, turn right. Interpretable, but many interacting rules become difficult to maintain. \\
+Lookup table & Map discrete observations to actions; grows rapidly as sensor count and resolution increase. \\
+Neural policy & Compute actions from continuous observations using learned weights; compact and expressive, but harder to interpret. \\\bottomrule
+\end{tabularx}
+\sub{Deterministic and stochastic policies}
+A deterministic policy returns the same commanded action for the same observation and internal state. A stochastic policy specifies a distribution $\pi(a\mid x)$ and samples an action from it. Both can run in noisy worlds. Motor noise added after a deterministic policy is not the same as a stochastic policy. A policy can also depend on a history or internal memory rather than just $x_t$.
+\project{The candidate policy maps 13 calibrated sensor features to two continuous wheel-speed commands. A fixed wheel-command smoke test is a baseline, not an evolved policy.}
+\checkq{If the robot sees the same observation twice, must it reach the same next position?}{No. Even with identical deterministic commands, hidden state, velocity, contact and motor noise may differ.}
+\clearpage
+\blocktitle{04B}{The mathematical neuron}{Understand exactly what weights, biases and activation functions do.}
+\sub{Weighted sum, bias and output}
+A neuron takes an input vector $x=(x_1,\ldots,x_n)^\mathsf{T}$ and computes a pre-activation $z$ and an output $h$:
+\[z=\sum_{j=1}^n w_j x_j+b=\boldsymbol w^\mathsf{T}x+b,\qquad h=\phi(z).\]
+A weight controls the signed contribution of a feature. A bias is a constant offset: it changes the response even when all inputs are zero. An activation $\phi$ changes the weighted sum into a useful output. A weight is not a probability, and its sign alone does not establish a robot-level behaviour.
 \begin{center}
 \begin{tikzpicture}[node distance=5mm]
-\node[block,text width=26mm](a){$x_1=0.8$};\node[block,text width=26mm,below=of a](b){$x_2=0.2$};\node[block,text width=41mm,right=16mm of a,yshift=-7mm](c){Sum + bias\\$0.4-0.2+0.1=0.3$};\node[block,text width=30mm,right=of c](d){$\tanh(0.3)$\\$\approx0.291$};
+\node[block,text width=24mm](a){$x_1=0.8$};\node[block,text width=24mm,below=of a](b){$x_2=0.2$};\node[block,text width=40mm,right=18mm of a,yshift=-7mm](c){$z=0.4-0.2+0.1$\\$z=0.3$};\node[block,text width=28mm,right=of c](d){$\tanh(z)$\\$0.291$};
 \draw[flow](a)--node[above,font=\scriptsize]{$w_1=0.5$}(c);\draw[flow](b)--node[below,font=\scriptsize]{$w_2=-1$}(c);\draw[flow](c)--(d);
 \end{tikzpicture}
-\figcap{Worked example: a forward pass through one neuron.}
+\figcap{Worked example: a neuron with bias $b=0.1$.}
 \end{center}
-\sub{From one neuron to a network}
-A fully connected feedforward network computes a hidden vector and then an output vector. For input $x$, hidden weights $W_h$, output weights $W_o$ and their bias vectors,
-\[h=\tanh(W_hx+b_h),\qquad u=\tanh(W_oh+b_o).\]
-With motor limit $\omega_{\max}$, scale each output and apply motor noise before clamping. For example, $u_L=0.5$ and $u_R=0.8$ at a 6 rad/s limit give 3 and 4.8 rad/s respectively (before noise). Feedforward networks use the current observation; recurrent networks can retain internal state.
-\sub{Encoding a network: genotype and phenotype}
-The \emph{genotype} is the parameter vector; the decoded policy is the controller \emph{phenotype}. With $I$ inputs, $H$ hidden neurons and $O$ outputs, a dense one-hidden-layer network needs
-\[L=IH+H+HO+O=(I+1)H+(H+1)O.\]
-\begin{tabularx}{\linewidth}{@{}L{.24\linewidth}L{.23\linewidth}Y@{}}
-\toprule Parameter & Shape & Candidate 13--8--2 network \\\midrule
-Hidden weights & $8\times13$ & 104 values (genes 1--104) \\
-Hidden biases & 8 & 8 values (105--112) \\
-Output weights & $2\times8$ & 16 values (113--128) \\
-Output biases & 2 & 2 values (129--130) \\\bottomrule
+\sub{Why activation functions matter}
+\begin{minipage}[t]{.48\linewidth}\vspace{0pt}
+\begin{tikzpicture}[x=.60cm,y=1.05cm]
+\draw[gray!35] (-3,-1)--(3,-1) (-3,1)--(3,1);\draw[->,slate](-3.3,0)--(3.35,0)node[right]{$z$};\draw[->,slate](0,-1.3)--(0,1.35)node[above]{$h$};
+\foreach \x in {-3,-2,-1,1,2,3}{\draw[slate](\x,.045)--(\x,-.045)node[below,font=\scriptsize]{$\x$};}
+\node[font=\scriptsize,anchor=east] at (-.12,1){1};\node[font=\scriptsize,anchor=east] at (-.12,-1){$-1$};
+\draw[teal,very thick,domain=-3:3,samples=60] plot (\x,{(exp(2*\x)-1)/(exp(2*\x)+1)});
+\fill[amber] (.3,.291)circle(.07);\node[font=\scriptsize,anchor=west] at (.6,.35){$(0.3,0.291)$};
+\end{tikzpicture}
+\figcap{$\tanh$ is bounded, smooth and signed.}
+\end{minipage}\hfill\begin{minipage}[t]{.48\linewidth}\vspace{0pt}
+\small
+\par\smallskip
+\begin{tabularx}{\linewidth}{@{}L{.30\linewidth}Y@{}}
+\toprule Function & Range and use \\\midrule
+Linear $z$ & Unbounded; regression or internal sums. \\
+Sigmoid & $(0,1)$; nonnegative output. \\
+ReLU & $\max(0,z)$; nonnegative hidden feature. \\
+$\tanh$ & $(-1,1)$; signed hidden features and bounded actions. \\\bottomrule
 \end{tabularx}
-\project{A small 13--8--2 ANN has 130 trainable numbers. This topology is a design candidate, not an assignment-prescribed architecture or a trained model. Define a fixed row-major gene order and test decoding with a known vector.}
-\checkq{If the hidden layer grows to 12, how many parameters are required?}{$(13+1)12+(12+1)2=194$. More parameters generally enlarge the search space.}
+\end{minipage}
+
+For $\tanh(z)=(e^{2z}-1)/(e^{2z}+1)$, $\tanh(0)=0$, $\tanh(1)\approx0.762$ and $\tanh(-1)\approx-0.762$. Large magnitudes approach the limits: at $z=3$, output is about 0.995. This saturation can make different large weights yield almost identical actions. Normalised inputs and reasonable initial weights help keep neurons responsive.
+\project{A signed output is useful because wheels can turn backwards as well as forwards. Hidden neurons use $\tanh$ in the proposed network; hidden activation choice and final action bounds are separate decisions.}
+\checkq{With $x_1=x_2=0$ and $b=0.5$, is the output zero?}{No. $z=0.5$ and $\tanh(0.5)\approx0.462$. The bias sets the baseline response.}
+\clearpage
+\blocktitle{04C}{Layers, matrices and nonlinear decisions}{Build a network from neurons and understand why multiple layers are useful.}
+\sub{Dense feedforward networks}
+The input layer holds the features. Each neuron in a dense hidden layer receives every input; each output neuron receives every hidden activation. The forward pass goes from input to output without cycles. A hidden layer constructs intermediate features, for example responses that combine obstacle and bucket cues. These features emerge from the weights; they are not automatically named or guaranteed interpretable.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=.75cm]
+\foreach \j/\y in {1/2,2/1,3/0}{\node[circle,draw=slate,fill=white,minimum size=8mm] (x\j) at (0,\y){$x_\j$};}
+\foreach \j/\y in {1/1.5,2/.5}{\node[circle,draw=teal,fill=pale,minimum size=9mm] (h\j) at (3.3,\y){$h_\j$};}
+\foreach \j/\y in {1/1.5,2/.5}{\node[circle,draw=navy,fill=pale,minimum size=9mm] (o\j) at (6.6,\y){$u_\j$};}
+\foreach \i in {1,2,3}{\foreach \j in {1,2}{\draw[-{Stealth[length=1.5mm]},gray!65](x\i)--(h\j);}}
+\foreach \i in {1,2}{\foreach \j in {1,2}{\draw[-{Stealth[length=1.5mm]},teal](h\i)--(o\j);}}
+\node[font=\small] at (0,2.8){Input (3)};\node[font=\small] at (3.3,2.8){Hidden (2)};\node[font=\small] at (6.6,2.8){Output (2)};
+\node[font=\scriptsize,slate] at (1.65,-.65){$W_h:2\times3$};\node[font=\scriptsize,slate] at (4.95,-.65){$W_o:2\times2$};
+\end{tikzpicture}
+\figcap{A small 3--2--2 network. Each edge has its own weight; each hidden/output neuron has one bias.}
+\end{center}
+For $I$ inputs, $H$ hidden neurons and $O$ outputs, write observations as a column vector. The dimensions must agree:
+\[\underbrace{z_h}_{H\times1}=\underbrace{W_h}_{H\times I}\underbrace{x}_{I\times1}+\underbrace{b_h}_{H\times1},\quad h=\phi_h(z_h),\]
+\[\underbrace{z_o}_{O\times1}=\underbrace{W_o}_{O\times H}\underbrace{h}_{H\times1}+\underbrace{b_o}_{O\times1},\quad u=\phi_o(z_o).\]
+Matrix multiplication applies every receiving neuron's row to the input. Activation is element-wise; it does not mix neurons.
+\sub{Why not just stack linear layers?}
+If the hidden activation is linear, $W_o(W_hx+b_h)+b_o=(W_oW_h)x+(W_ob_h+b_o)$. Two affine layers then collapse into one affine mapping. Nonlinearity allows more complex decision regions and interactions between inputs.
+
+\textbf{Illustration: exclusive OR (XOR).} Let binary cues $x_1,x_2$ represent two detections. A useful feature is active when exactly one cue is present. One affine threshold cannot separate the two positive cases $(1,0),(0,1)$ from $(0,0),(1,1)$. Two ReLU hidden features can: $h_1=\max(0,x_1-x_2)$, $h_2=\max(0,x_2-x_1)$, and $y=h_1+h_2$. This gives 0, 1, 1, 0 for the four combinations. The example demonstrates expressive power, not a required robot rule.
+\checkq{How many weights and biases does the pictured 3--2--2 network need?}{$2\cdot3+2+2\cdot2+2=14$. The input layer has no trainable biases in this representation.}
+\clearpage
+\blocktitle{04D}{A complete forward pass, by hand}{Follow one observation all the way to physical wheel commands.}\phantomsection\label{forwardexample}
+This small illustrative policy uses three already-normalised features: left bucket visibility, right bucket visibility and front proximity (larger means closer after calibration). It has two hidden neurons and two wheel outputs. The numbers are constructed for teaching, not measured or evolved parameters.
+\sub{Step 1: the observation and hidden layer}
+\[x=\begin{bmatrix}0.8\\0.2\\0.5\end{bmatrix},\quad W_h=\begin{bmatrix}1&-1&0.5\\-0.5&1&1\end{bmatrix},\quad b_h=\begin{bmatrix}-0.1\\0.1\end{bmatrix}.\]
+The first hidden neuron responds to a different combination of features than the second:
+\[z_{h,1}=1(0.8)-1(0.2)+0.5(0.5)-0.1=0.75,\]
+\[z_{h,2}=-0.5(0.8)+1(0.2)+1(0.5)+0.1=0.40.\]
+Apply $\tanh$ separately: $h=[\tanh(0.75),\tanh(0.40)]^\mathsf{T}\approx[0.6351,0.3799]^\mathsf{T}$.
+\sub{Step 2: the output layer}
+\[W_o=\begin{bmatrix}-0.6&0.9\\0.8&-0.4\end{bmatrix},\qquad b_o=\begin{bmatrix}0.1\\0.1\end{bmatrix}.\]
+\[z_L=-0.6(0.6351)+0.9(0.3799)+0.1\approx0.0609,\]
+\[z_R=0.8(0.6351)-0.4(0.3799)+0.1\approx0.4561.\]
+Then $u_L=\tanh(z_L)\approx0.0608$ and $u_R=\tanh(z_R)\approx0.4269$. The vector $u$ is dimensionless. It is not a speed in physical units yet.
+\sub{Step 3: convert the outputs to motor commands}
+Assume a configured limit of 6 rad/s for this example, no added noise, wheel radius 0.02 m and axle track 0.06 m. These are illustrative values, not verified e-puck parameters.
+\[\omega_L=6u_L\approx0.365\ \mathrm{rad/s},\qquad \omega_R=6u_R\approx2.562\ \mathrm{rad/s}.\]
+\[v=\frac{0.02}{2}(0.365+2.562)\approx0.0293\ \mathrm{m/s},\quad \dot\theta=\frac{0.02}{0.06}(2.562-0.365)\approx0.732\ \mathrm{rad/s}.\]
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+\node[block](x){$x$\\0.8, 0.2, 0.5};\node[block,right=of x](h){$h$\\0.635, 0.380};\node[block,right=of h](u){$u$\\0.061, 0.427};\node[block,right=of u](a){Wheel speeds\\0.365, 2.562};\draw[flow](x)--(h);\draw[flow](h)--(u);\draw[flow](u)--(a);
+\end{tikzpicture}
+\figcap{The same weights are used at every control step. The right wheel is faster, so the robot arcs left under ideal kinematics.}
+\end{center}
+\checkq{If the next observation changes, must the weights change to produce another action?}{No. Recompute the forward pass with the new observation and the same weights. That is inference.}
+\clearpage
+\blocktitle{04D continued}{A policy is a mapping, not a trajectory}{Use the same neural network to make different decisions in different situations.}
+\sub{Change the observation, not the network}
+Keep all 14 parameters from the worked example on page \pageref{forwardexample} fixed. Supply different observations and calculate the wheel commands with the same forward pass. The table shows the resulting ideal movement at a limit of 6 rad/s, without motor noise. These are mathematical evaluations, not simulated replays.
+\par\smallskip
+\begin{tabularx}{\linewidth}{@{}L{.27\linewidth}L{.22\linewidth}rrY@{}}
+\toprule Observation & $(x_1,x_2,x_3)$ & $\omega_L$ & $\omega_R$ & Ideal response \\\midrule
+Bucket stronger on left & $(.8,.2,.5)$ & 0.365 & 2.562 & Forward-left arc \\
+Bucket stronger on right & $(.2,.8,.5)$ & 4.863 & $-3.146$ & Turn right with forward drift \\
+Equal visibility & $(.5,.5,.5)$ & 3.359 & $-0.344$ & Turn right with forward drift \\
+No detected cues & $(0,0,0)$ & 1.467 & $-0.118$ & Turn right with forward drift \\
+Front proximity only & $(0,0,1)$ & 3.190 & 0.501 & Forward-right arc \\\bottomrule
+\end{tabularx}\par\smallskip
+The asymmetry when visibility is equal illustrates an important point: a random or hand-constructed network is not guaranteed to behave sensibly. Fitness-based search must discover useful combinations of parameters. The biases can generate motion even when every observation channel is zero.
+\begin{center}
+\begin{tikzpicture}[x=8.5cm,y=.36cm]
+\draw[gray!25] (0,-6) grid[xstep=.2,ystep=2] (1,6);
+\draw[->,slate] (0,-6.3)--(0,6.6)node[above,font=\small]{rad/s};\draw[->,slate] (0,0)--(1.05,0);
+\foreach \y in {-6,-4,-2,0,2,4,6}{\node[anchor=east,font=\scriptsize] at (-.015,\y){\y};}
+\foreach \x in {0,.2,.4,.6,.8,1}{\node[anchor=north,font=\scriptsize] at (\x,-6.25){\x};}
+\draw[teal,very thick,domain=0:1,samples=60] plot (\x,{6*tanh(-.6*tanh(2*\x-.85)+.9*tanh(1.6-1.5*\x)+.1)});
+\draw[amber,very thick,densely dashed,domain=0:1,samples=60] plot (\x,{6*tanh(.8*tanh(2*\x-.85)-.4*tanh(1.6-1.5*\x)+.1)});
+\node[font=\small,anchor=west,teal] at (1.07,2.4){Left wheel};\node[font=\small,anchor=west,amber] at (1.07,1.1){Right wheel};
+\node[font=\small] at (.5,-7.65){Left visibility $x_1$ ($x_2=1-x_1$, $x_3=0.5$)};
+\end{tikzpicture}
+\figcap{One slice through the policy: motor commands as the left/right visibility balance changes. The curve is computed from the example weights, not measured behaviour.}
+\end{center}
+\sub{Why local decisions can produce long behaviours}
+At time $t$ the network turns the robot; at $t+1$ the bucket appears at a different image position; at $t+2$ a proximity sensor detects contact. Each new observation produces another action. Repeating this loop can yield pursuit, avoidance or sustained pushing even when the network has no explicit plan or stored list of actions. It can also yield oscillation or deadlock. Observe the actual trajectory before attributing a strategy to the policy.
+\checkq{Does the network know which gap is globally nearest?}{Not necessarily. It only receives its defined observation. A useful policy may infer local cues, but optimal global routing is not guaranteed by the network architecture.}
+\clearpage
+\blocktitle{04E}{Designing the actual robot policy}{Choose meaningful observations, a bounded action space and a compact architecture.}
+\sub{Observation contract: the order matters}
+A policy has a fixed input meaning. If proximity channels change order after training, the same network can behave incorrectly. Normalise in documented physical or sensor units; do not assume raw IR readings are metric distances. For this proposed representation:
+\par\smallskip
+\begin{tabularx}{\linewidth}{@{}L{.19\linewidth}L{.21\linewidth}Y@{}}
+\toprule Slots (1-based) & Feature group & Meaning / calibration requirement \\\midrule
+1--8 & Proximity & Fixed device order around the body, scaled to $[0,1]$ with a documented convention (larger means closer). \\
+9--10 & Light & Front-left and front-right intensity; fixed scaling and background response. \\
+11--13 & Camera colour & Orange occupancy fractions for left, centre and right regions, each in $[0,1]$. \\\bottomrule
+\end{tabularx}\par\smallskip
+These are proposed features. Check actual device names, orientations, response curves and availability in Webots, particularly camera data in headless mode. Do not feed Supervisor coordinates, gap distances or the fitness score into the neural policy. Those quantities belong to evaluation unless equivalent onboard sensing is deliberately added and justified.
+\sub{Action contract: signed, continuous commands}
+Define $u=(u_L,u_R)$ with both components in $(-1,1)$. Set a legal maximum speed $\omega_{\max}$, then scale and perturb:
+\[a_i=\operatorname{clip}_{[-\omega_{\max},\omega_{\max}]}(\omega_{\max}u_i+\eta_i),\quad i\in\{L,R\}.\]
+Here $\eta_i$ is motor noise in rad/s. Clamp after noise so no illegal command reaches the motor. Independent sensor noise changes the observation before inference. A discrete action set such as forward/left/right is possible but loses fine control of arcs and sustained pushes.
+\par\smallskip
+\begin{tabularx}{\linewidth}{@{}L{.23\linewidth}L{.24\linewidth}Y@{}}
+\toprule $u_L$ & $u_R$ & Ideal movement (before noise) \\\midrule
+$0.7$ & $0.7$ & Forward, no turning. \\
+$-0.6$ & $-0.6$ & Reverse, no turning. \\
+$-0.5$ & $0.5$ & Turn left in place. \\
+$0.7$ & $0.2$ & Forward arc to the right. \\\bottomrule
+\end{tabularx}
+\sub{How wide should the network be?}
+A candidate 13--8--2 fully connected MLP (multilayer perceptron) is small enough to study by hand and inexpensive to evaluate. More hidden neurons may represent more useful interactions but enlarge the parameter search. Too few can underfit the required behaviours. Too many may make evolutionary search expensive or overfit training layouts. Choose width using validation and behaviour traces, not by assuming larger is better.
+\project{Begin with eight hidden neurons and $\tanh$ activations. At a 32 ms candidate control interval, a 60 s episode requires about 1,875 forward passes. Webots physics and camera processing may dominate cost; measure rather than assume.}
+\checkq{Why not use a softmax output for the two wheels?}{Softmax enforces nonnegative outputs summing to one. The two wheels need independent signed commands, including reverse and zero.}
+\clearpage
+\blocktitle{04F}{Encoding, parameters and policy search space}{Understand exactly what a genome stores and why architecture affects evolution.}
+\sub{Genotype, phenotype and behaviour}
+The genotype is the encoded vector $g\in\mathbb{R}^{L}$. Decoding assigns those numbers to the fixed network's weights and biases. The phenotype is the expressed controller policy $\pi_g$. The realised behaviour is the trajectory produced when that policy interacts with a particular physical environment. These are different objects: identical genomes can yield different trajectories under different initial poses or noise.
+\begin{center}
+\begin{tikzpicture}[node distance=6mm]
+\node[block,text width=32mm](g){Genotype\\$g_1,\ldots,g_{130}$};\node[block,text width=32mm,right=of g](n){Decode\\matrices + biases};\node[block,text width=32mm,right=of n](p){Phenotype\\neural policy};\node[block,text width=32mm,right=of p](b){Behaviour\\trajectory};\draw[flow](g)--(n);\draw[flow](n)--(p);\draw[flow](p)--(b);
+\end{tikzpicture}
+\figcap{Evolution changes the genotype; decoding and simulation express the effects.}
+\end{center}
+For a dense one-hidden-layer network,
+\[L=IH+H+HO+O=(I+1)H+(H+1)O.\]
+For the proposed 13--8--2 topology, $L=130$.
+\par
+\begin{tabularx}{\linewidth}{@{}L{.24\linewidth}L{.18\linewidth}L{.19\linewidth}Y@{}}
+\toprule Parameter & Shape & Gene indices & Interpretation \\\midrule
+$W_h$ & $8\times13$ & 1--104 & Row per hidden neuron. \\
+$b_h$ & $8$ & 105--112 & One bias per hidden neuron. \\
+$W_o$ & $2\times8$ & 113--128 & Left then right output rows. \\
+$b_o$ & $2$ & 129--130 & Left then right biases. \\\bottomrule
+\end{tabularx}
+\sub{A concrete encoding for the 3--2--2 example}
+Use row-major order (finish one receiving neuron's row before starting the next). With the weights on page \pageref{forwardexample}, the 14 genes are the concatenation of four groups:
+\[\underbrace{(1,-1,0.5,-0.5,1,1)}_{W_h},\quad\underbrace{(-0.1,0.1)}_{b_h},\quad\underbrace{(-0.6,0.9,0.8,-0.4)}_{W_o},\quad\underbrace{(0.1,0.1)}_{b_o}.\]
+Changing gene 2 changes the weight from input 2 to hidden neuron 1. Changing gene 14 changes the right output bias. A change to one gene may affect many future actions because actions change later observations. Test encoding and decoding with a known vector and verify that output matches the hand calculation.
+\sub{Search-space trade-off}
+For $I=13,O=2$, $L=16H+2$. Widths 4, 8 and 12 require 66, 130 and 194 parameters respectively. Each continuous parameter can take many values, so the search is not a finite enumeration in the usual mathematical model. Initialise in a bounded interval (candidate $[-1,1]$) and clip mutations to a documented wider interval (candidate $[-3,3]$). Hidden neuron permutations can describe equivalent policies, even though their genes differ.
+\checkq{Does the genome contain a list of movement instructions for every bucket?}{No. It contains weights and biases; the policy generates actions from whatever observations occur.}
+\clearpage
+\blocktitle{04G}{Reactive policies, memory and partial observability}{Understand what a feedforward policy can know and when recurrence is useful.}
+\sub{The same observation can hide different states}
+Suppose the robot just saw an orange bucket on its left, turned, and lost it from the camera. Another robot with the same current observation may have seen a bucket on its right previously. If both observations are identical, a feedforward deterministic policy must issue identical commands. It cannot infer the previous sighting unless that information is present in the current inputs. This is a form of partial observability, often called state aliasing.
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+\node[block,text width=36mm](a){History A\\bucket was left};\node[block,text width=36mm,below=of a](b){History B\\bucket was right};\node[block,text width=32mm,right=12mm of a,yshift=-7mm](x){Same present\\observation};\node[block,text width=36mm,right=of x](p){Reactive policy\\same action};\draw[flow](a)--(x);\draw[flow](b)--(x);\draw[flow](x)--(p);
+\end{tikzpicture}
+\figcap{A reactive policy cannot distinguish histories that collapse to the same observation.}
+\end{center}
+\sub{Three ways to supply temporal information}
+\par\smallskip
+\begin{tabularx}{\linewidth}{@{}L{.25\linewidth}Y@{}}
+\toprule Approach & Trade-off \\\midrule
+Reactive MLP & $a_t=\pi(x_t)$. Minimal state and simple evaluation. Can still produce complex trajectories by reacting to new observations. \\
+Frame stacking & Feed a short window $(x_t,x_{t-1},\ldots)$; can infer recent motion, but increases input size and has a fixed time horizon. \\
+Recurrent ANN & Carry internal state $h_{t-1}$; learned memory can retain selected information, but needs episode resets and more parameters. \\\bottomrule
+\end{tabularx}\par\smallskip
+A simple recurrent hidden layer uses
+\[h_t=\tanh(W_h x_t+U h_{t-1}+b_h),\qquad u_t=\tanh(W_o h_t+b_o).\]
+$U\in\mathbb{R}^{H\times H}$ connects previous hidden state to the current layer. With $H=8$, this adds 64 parameters to the 130-parameter feedforward candidate, giving 194. Initialise $h_0$ consistently, for example zero, at every episode. An RNN can be evolved just as an MLP can; it does not necessarily require gradient descent. More advanced recurrent gates (GRU/LSTM) can retain information more selectively, at additional complexity.
+\project{Start reactive. Examine replays where the robot loses a bucket, repeatedly turns, or becomes trapped near the T-wall. If history appears necessary, compare a small memory variant at matched compute and held-out layouts. Do not assume recurrence will solve planning or perception errors.}
+\checkq{Can a feedforward robot follow a curved path for several seconds?}{Yes. Repeated feedback produces a sequence of actions; memory is not required merely because behaviour unfolds over time.}
+\clearpage
+\blocktitle{04H}{Learning a policy: inference versus training}{Understand how behaviour improves even though we do not prescribe the desired wheel command.}
+\sub{Where does the learning signal come from?}
+A neural network is a parameterised function, not a learning algorithm by itself. In supervised learning, desired outputs serve as labels and a loss compares predictions with those labels. Backpropagation computes derivatives of a differentiable loss with respect to parameters, and an optimiser uses them. In reinforcement learning, rewards from interaction can guide policy/value learning. Evolutionary policy search instead evaluates complete candidate policies, then selects and varies their parameters using episode fitness; it does not require differentiating Webots or labelling correct actions.
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+\node[block,text width=32mm](g){Candidate genome};\node[block,text width=32mm,right=of g](p){Decode policy};\node[block,text width=32mm,right=of p](r){Run episodes};\node[block,text width=32mm,right=of r](f){Aggregate fitness};
+\node[block,text width=42mm,below=10mm of p](v){Selection + variation\\new genome candidates};\draw[flow](g)--(p);\draw[flow](p)--(r);\draw[flow](r)--(f);\draw[flow](f.south)|-(v.east);\draw[flow](v.west)-|(g.south);
+\end{tikzpicture}
+\figcap{Training is the outer search loop. Inference is the repeated forward pass inside each episode.}
+\end{center}
+\sub{A miniature policy comparison}
+Imagine two genomes evaluated on the same three seeded layouts. The numbers below are illustrative episode fitness scores, not clearance percentages.
+\par\smallskip
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule Candidate & Layout A & Layout B & Layout C & Mean fitness \\\midrule
+Genome A & 0.10 & 0.32 & 0.05 & 0.157 \\
+Genome B & 0.22 & 0.18 & 0.40 & 0.267 \\\bottomrule
+\end{tabularx}\par\smallskip
+Genome A wins on layout B, but genome B wins on average. A selection operator can favour B while retaining diversity. Mutate some weights, decode the offspring and evaluate the new policies again. Fitness is feedback about the whole trajectory, not a label for which particular action was correct. A higher score does not prove which internal neuron caused improvement; controlled experiments help investigate that.
+\sub{Policy, value function and planner are distinct}
+A policy chooses actions. A value function estimates the expected future return from a state (or state-action pair), often $V(s)$ or $Q(s,a)$; many RL algorithms use one, but this EA need not learn a value function. A planner searches possible actions or state transitions using a model. An obstacle-aware path-distance calculation in the evaluator is neither the policy nor a learned value function. It supplies a scoring feature.
+\checkq{What changes while evaluating one candidate on a layout?}{Observations, activations, actions and physical state change. Network parameters remain fixed; the EA modifies parameters between candidate evaluations.}
+\clearpage
+\blocktitle{04I}{Testing and interpreting a learned policy}{Translate mathematical understanding into evidence without assuming the network is intelligent.}
+\sub{Test the layers of the system independently}
+\par\smallskip
+\begin{tabularx}{\linewidth}{@{}L{.29\linewidth}Y@{}}
+\toprule Test & What success establishes \\\midrule
+Known-vector forward pass & Check the 3--2--2 calculation against page \pageref{forwardexample}; confirms weights, biases, activation and matrix orientation. \\
+Genome round-trip & Encode/decode a known parameter vector and recover identical values, including the last bias. \\
+Zero and extreme observations & Check output is finite, correctly shaped and inside bounds; check motor signs and clamp after noise. \\
+Sensor and actuator calibration & Compare empty view, wall, bucket and light responses; confirm positive wheel commands move in the documented direction. \\
+A--B--A seeded replay & Verify state reset and repeated output/trajectory within documented tolerances. \\
+Held-out layouts & Measure whether policies generalise beyond the environments used to select them. \\\bottomrule
+\end{tabularx}
+\sub{Read the trace, not just the fitness}
+A useful replay records time, raw sensor data, normalised observation, hidden/output activations (selected traces), pre/post-noise actions, robot pose, bucket poses, events and score. Hidden activations are diagnostic, not labels for semantic behaviours. Inspect the first time a successful and a failed replay diverge. For example:
+\par\smallskip
+\begin{tabularx}{\linewidth}{@{}L{.30\linewidth}Y@{}}
+\toprule Observed behaviour & Hypothesis and controlled check \\\midrule
+Robot never approaches bucket & Verify colour feature response; compare camera input with the rendered view. \\
+Robot spins or oscillates & Inspect wheel signs, changes in observation and action saturation. Check whether sensor order is correct. \\
+Robot pushes toward T-wall & Compare direct and obstacle-aware progress; distinguish a fitness flaw from control failure. \\
+Performance falls with noise & Replay same seeds with one noise source changed at a time; compare distributions rather than one lucky run. \\\bottomrule
+\end{tabularx}
+\sub{What you should be able to explain without the guide}
+Trace one input through a weight row, bias, activation and motor command. Explain why nonlinear layers matter; count the genes of a chosen network; describe inference versus evolutionary training; explain the information available to the policy and to the Supervisor; give a reasoned argument for or against memory. These explanations are more useful than memorising one topology.
+\checkq{Does a high fitness score prove that the robot uses the light to navigate?}{No. Compare matched replays with and without the light feature (using a documented masking convention) and examine the behaviour. A single ablation does not establish a complete causal explanation.}
+{\footnotesize\color{slate}\textbf{Study references.} Goodfellow, Bengio and Courville, \emph{Deep Learning}, Chapter 6 (feedforward networks), \href{https://www.deeplearningbook.org/}{online book}; Sutton and Barto, \emph{Reinforcement Learning: An Introduction}, 2nd ed. (agent, policy and value concepts), \href{http://incompleteideas.net/book/the-book-2nd.html}{online book}. Evolution is developed separately in Block 07.}
 \clearpage
 \blocktitle{05}{Geometry and shortest paths}{Learn to measure physical progress when obstacles block the direct route.}
 \sub{Three ways to measure distance}
