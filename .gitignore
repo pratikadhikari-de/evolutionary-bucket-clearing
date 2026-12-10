@@ -1,0 +1,9 @@
+# Build products from the upstream C controller.
+/baseline/e-puck/controllers/e-puck/build/
+/baseline/e-puck/controllers/e-puck/e-puck
+/baseline/e-puck/controllers/e-puck/e-puck.exe
+/baseline/e-puck/controllers/e-puck/*.dSYM/
+
+# Webots world editor session state.
+*.wbproj
+*.wbproj.bak
