@@ -34,6 +34,14 @@ us reuse an existing robot and its physical model.
 
 ### Single-push check
 
+Fetch the pinned e-puck model from Cyberbotics once per checkout. A standard
+Webots package ships the simulator and robot sample worlds, but may need to
+retrieve their PROTO definitions and textures separately.
+
+```sh
+python3 scripts/fetch_webots_robot.py
+```
+
 Open the assignment world in Webots, or launch it from the repository root.
 It starts the e-puck facing the east opening, with the bucket between them.
 The Python controller drives both wheels at a fixed speed and pauses the GUI
@@ -63,5 +71,6 @@ randomised layouts and evaluates an evolved ANN through the robot's sensors.
 The sample world, C controller, and Makefile are copied unchanged from
 [Cyberbotics Webots R2025a, commit `c6793d8`](https://github.com/cyberbotics/webots/tree/c6793d8f7230a311c4bc2a3101d9f1a8bc0aa01b/projects/robots/gctronic/e-puck).
 The included [Apache 2.0 license](baseline/e-puck/LICENSE) applies to these
-sample files. The world resolves its robot and other PROTO models from the
-Webots installation through `webots://` references.
+sample files. The imported sample retains the upstream `webots://` model
+references. The assignment world uses downloaded copies of the separate
+Webots robot assets, which retain their upstream licensing notices.

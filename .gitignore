@@ -10,3 +10,6 @@
 
 # Python bytecode for Webots controllers.
 __pycache__/
+
+# Downloaded upstream Webots robot model and textures.
+/.webots-assets/

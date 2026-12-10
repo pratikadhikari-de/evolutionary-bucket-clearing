@@ -2,7 +2,7 @@
 
 EXTERNPROTO "../protos/ArenaWall.proto"
 EXTERNPROTO "../protos/Bucket.proto"
-EXTERNPROTO "webots://projects/robots/gctronic/e-puck/protos/E-puck.proto"
+EXTERNPROTO "../.webots-assets/projects/robots/gctronic/e-puck/protos/E-puck.proto"
 
 WorldInfo {
   title "Bucket clearing · single push"
@@ -32,7 +32,7 @@ DirectionalLight {
   intensity 0.55
 }
 PointLight {
-  attenuation 1 0 0.5
+  attenuation 0 0 0.5
   color 1 0.84 0.52
   intensity 1.1
   location -0.95 0.95 0.25
