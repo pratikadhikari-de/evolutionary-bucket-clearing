@@ -1,125 +1,152 @@
-% Build: latexmk -pdf -interaction=nonstopmode -halt-on-error evolutionary-robotics-guide.tex
+% Build: latexmk -pdf -interaction=nonstopmode -halt-on-error evolutionary-robotics-guide-r04.tex
 \documentclass[11pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern,microtype,amsmath,amssymb,booktabs,tabularx,array,enumitem,xcolor,fancyhdr,tikz,hyperref}
 \usepackage[a4paper,margin=21mm,headheight=15pt]{geometry}
-\usetikzlibrary{arrows.meta,positioning}
+\usetikzlibrary{arrows.meta,positioning,calc}
 \definecolor{navy}{HTML}{18324D}
 \definecolor{teal}{HTML}{17665E}
 \definecolor{pale}{HTML}{EEF5F4}
 \definecolor{slate}{HTML}{42566B}
 \definecolor{amber}{HTML}{B26421}
-\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=teal,pdftitle={Evolutionary robotics - Study guide R0.3}}
+\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=teal,pdftitle={Evolutionary robotics - Building blocks of learning R0.4}}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{4pt}
+\setlength{\parskip}{5pt}
 \setlist{nosep,leftmargin=*}
-\renewcommand{\arraystretch}{1.2}
+\renewcommand{\arraystretch}{1.22}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-\newcommand{\topic}[2]{\par\noindent{\color{teal}\small\bfseries LESSON #1}\par\vspace{2pt}{\color{navy}\LARGE\bfseries #2}\par\vspace{2pt}}
+\newcommand{\blocktitle}[3]{\par\noindent{\color{teal}\small\bfseries BUILDING BLOCK #1}\par\vspace{2pt}{\color{navy}\LARGE\bfseries #2}\par{\color{slate}#3}\par\vspace{2pt}}
 \newcommand{\sub}[1]{\par\medskip{\color{navy}\bfseries #1}\par\nobreak}
 \newcommand{\checkq}[2]{\par\medskip\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\textbf{Check yourself.} #1\par\smallskip\textbf{Answer.} #2}}\par}
 \newcommand{\figcap}[1]{\par{\small\color{slate}#1}\par}
+\newcommand{\project}[1]{\par\medskip\textbf{In our project.} #1\par}
 \pagestyle{fancy}
-\fancyhf{}\fancyhead[L]{\small\textcolor{slate}{Evolutionary Robotics / Task Sheet 1}}
-\fancyhead[R]{\small\textcolor{slate}{Study guide R0.3}}
-\fancyfoot[L]{\small\textcolor{slate}{10 December 2026}}\fancyfoot[R]{\small\thepage}\renewcommand{\headrulewidth}{0.35pt}
+\fancyhf{}\fancyhead[L]{\small\textcolor{slate}{Evolutionary Robotics / Learning foundations}}
+\fancyhead[R]{\small\textcolor{slate}{R0.4}}
+\fancyfoot[L]{\small\textcolor{slate}{Technical reference \enspace | \enspace 10 December 2026}}\fancyfoot[R]{\small\thepage}\renewcommand{\headrulewidth}{0.35pt}
 \tikzset{block/.style={draw=teal,fill=pale,rounded corners=2pt,align=center,font=\small,text width=29mm,minimum height=10mm},flow/.style={-{Stealth[length=2mm]},thick,draw=teal}}
 \begin{document}
-\topic{01}{What are we trying to solve?}
-{\large\color{slate}Evolving a bucket-clearing robot in Webots}\par
-\textbf{Goal.} Make a robot learn to push buckets out of an arena using an artificial neural network (ANN). An evolutionary algorithm (EA), not gradient descent, searches for its weights. Compare evolution with and without crossover.
+{\color{teal}\small\bfseries TECHNICAL STUDY GUIDE \hfill R0.4}\par
+{\color{navy}\Huge\bfseries Evolutionary robotics\par}
+{\large\color{slate}From physical movement to learned behaviour}\par
+Learn the system one building block at a time. Each block introduces a general concept, works through a small example and connects it to our Webots bucket-clearing robot. No assignment knowledge is needed to follow the sequence.
 \begin{center}
-\begin{tikzpicture}[scale=2.65]
-\fill[pale] (-1,-1) rectangle (1,1);
-\foreach \s in {-1,1}{\draw[navy,line width=2pt] (-1,\s)--(-.15,\s) (.15,\s)--(1,\s) (\s,-1)--(\s,-.15) (\s,.15)--(\s,1);}
-\fill[slate] (-.4,.225) rectangle (.4,.275);\fill[slate] (-.025,-.275) rectangle (.025,.225);
-\fill[amber] (-.95,.95) circle (.045);\node[anchor=west,font=\scriptsize] at (-.87,.91){light};
-\fill[amber] (.78,0) circle (.05);\draw[teal,very thick,fill=white] (.56,0) circle (.037);
-\draw[flow] (.61,0)--(.72,0);\draw[flow] (.84,0)--(1.11,0);
-\node[font=\scriptsize,anchor=east] at (.46,-.13){robot};\draw[teal,thin] (.46,-.13)--(.56,-.045);
-\node[font=\scriptsize,anchor=west] at (.57,.13){bucket};\draw[amber,thin] (.78,.12)--(.78,.05);
-\node[font=\scriptsize,anchor=west] at (1.12,0){gap};\node[font=\scriptsize,anchor=north] at (0,-1.03){2 m square; four 0.30 m gaps};
+\begin{tikzpicture}[node distance=4mm]
+\node[block,text width=32mm](a){01 Physical world};\node[block,text width=32mm,right=of a](b){02 Sensing};\node[block,text width=32mm,right=of b](c){03 Control loop};\node[block,text width=32mm,right=of c](d){04 Neural policy};
+\node[block,text width=32mm,below=8mm of d](e){05 Geometry};\node[block,text width=32mm,left=of e](f){06 Fitness};\node[block,text width=32mm,left=of f](g){07 Evolution};\node[block,text width=32mm,left=of g](h){08 Experiments};
+\draw[flow](a)--(b);\draw[flow](b)--(c);\draw[flow](c)--(d);\draw[flow](d)--(e);\draw[flow](e)--(f);\draw[flow](f)--(g);\draw[flow](g)--(h);
 \end{tikzpicture}
-\figcap{Fixed single-bucket scene (schematic, not a simulator screenshot).}
 \end{center}
-\sub{How the robot moves}
-The e-puck has two independently driven wheels. For wheel radius $r$, axle track $b$ and angular speeds $\omega_L,\omega_R$, ideal motion is
+\blocktitle{01}{The robot and its physical world}{Understand what can move, what constrains it and how to describe motion.}
+\sub{State and dynamics}
+A mobile robot has a \emph{pose}: position $(x,y)$ and heading $\theta$. A world state also includes object poses and velocities. A simulator advances this state over time using forces, contact, friction and collision geometry. Kinematics describes motion; dynamics explains how forces produce it.
+\begin{center}
+\begin{tikzpicture}[scale=.85]
+\draw[->,slate] (-.15,0)--(2.2,0) node[right]{$x$};\draw[->,slate] (0,-.15)--(0,2.1) node[above]{$y$};
+\fill[teal] (1,1) circle (.045);\draw[teal,dashed] (1,1)--(2,1);\draw[teal,thick,->] (1,1)--(1.7,1.7);\draw[teal] (1.45,1) arc (0:45:.45);\node[font=\small] at (1.68,1.25){$\theta$};\node[font=\small,anchor=north] at (1,.94){$(x,y)$};
+\begin{scope}[xshift=6cm]
+\draw[fill=pale,teal,thick] (0,0) circle (.76);\draw[fill=slate] (-.82,-.36) rectangle (-.6,.36);\draw[fill=slate] (.6,-.36) rectangle (.82,.36);\draw[flow](-.95,-.35)--(-.95,.65) node[above,font=\small]{$\omega_L$};\draw[flow](.95,-.35)--(.95,.65) node[above,font=\small]{$\omega_R$};\draw[<->,slate](-.71,-1.05)--(.71,-1.05) node[midway,below,font=\small]{$b$};\draw[flow](0,0)--(0,1.1) node[above,font=\small]{forward};
+\end{scope}
+\end{tikzpicture}
+\figcap{Planar pose (left) and differential-drive robot viewed from above (right).}
+\end{center}
+\sub{Differential drive}
+With wheel radius $r$ in metres, axle track $b$ in metres and wheel angular speeds in rad/s, ideal forward and turning speeds are
 \[v=\frac r2(\omega_R+\omega_L),\qquad \dot\theta=\frac r b(\omega_R-\omega_L).\]
-Equal positive speeds: forward. Equal opposite speeds: turn in place. Webots simulates friction and contact; the kinematic equations alone cannot predict a push.
-\sub{One episode = one trial}
+For an illustrative robot with $r=0.02$ m and $b=0.06$ m, both wheels at 3 rad/s give $v=0.06$ m/s and zero turning rate. Opposite speeds of $-3$ and $+3$ give zero forward speed and $2$ rad/s turning. These equations assume ideal rolling, not slipping or collisions.
+\project{The stock e-puck has two driven wheels. The project world is a 2 m square arena with four openings, a central T-shaped wall, a corner light and movable buckets. A Webots fixed-command trial pushed one bucket through a gap. It verifies one physical interaction, not autonomous intelligence.}
+\checkq{Can a robot turn without moving its centre forward?}{Yes, command equal and opposite wheel speeds.}
+\clearpage
+\blocktitle{02}{Sensors and observations}{Turn information about the world into numbers a controller can use.}
+\sub{State is not observation}
+The complete world state is usually unavailable to a real robot. A sensor measures only a part of it. An \emph{observation} is the set of measurements available to the controller at a particular time. This is why a robot can behave differently in two states that look identical to its sensors.
+\begin{center}
+\begin{tikzpicture}[scale=1.05]
+\begin{scope}
+\fill[pale] (0,0) circle (1.0);\draw[teal,thick] (0,0) circle (1.0);
+\foreach \a in {15,60,105,150,195,240,285,330}{\draw[slate,->] (\a:1.04)--(\a:1.52);\fill[slate] (\a:.98) circle (.075);}
+\draw[teal,thick,->] (0,0)--(0,.63) node[above,font=\scriptsize]{front};
+\fill[amber] (-.3,.86) circle (.075);\fill[amber] (.3,.86) circle (.075);
+\draw[amber,densely dashed] (-.3,.86)--(-1.6,2.1);\draw[amber,densely dashed] (.3,.86)--(-1.6,2.1);\fill[amber] (-1.6,2.1) circle (.11);
+\node[anchor=east,font=\small] at (-1.8,2.1){light};
+\node[anchor=west,font=\small] at (1.75,.9){8 proximity rays};\draw[slate] (1.3,.75)--(1.7,.9);
+\node[anchor=west,font=\small] at (1.75,1.65){2 light channels};\draw[amber] (.35,.9)--(1.7,1.65);
+\end{scope}
+\begin{scope}[xshift=7cm,yshift=.15cm]
+\draw[fill=gray!10,slate] (-1.5,-.65) rectangle (1.5,.85);
+\fill[amber!85] (-.82,-.1) circle (.28);\fill[amber!85] (.15,.45) circle (.18);
+\draw[slate,dashed](-.5,-.65)--(-.5,.85) (.5,-.65)--(.5,.85);
+\foreach \x/\t in {-1/L,0/C,1/R}{\node[font=\small] at (\x,-.85){\t};}
+\node[font=\small] at (0,1.13){Camera image};\node[font=\scriptsize] at (0,-1.15){Three colour-occupancy features};
+\end{scope}
+\end{tikzpicture}
+\figcap{Conceptual sensor arrangement; not the exact e-puck sensor mounting or camera image.}
+\end{center}
+\begin{tabularx}{\linewidth}{@{}L{.27\linewidth}Y@{}}
+\toprule Sensor / feature & Information and limitation \\\midrule
+Proximity / IR & Nearby surfaces; raw readings depend on the sensor model and material. A return does not automatically distinguish a wall from a bucket. \\
+Light intensity & Directional cue from a known light source. Comparing left and right can help orientation, but intensity is not an absolute position. \\
+Camera colour & Classify orange pixels and measure their fraction in image regions; loses depth and fine spatial details. \\\bottomrule
+\end{tabularx}
+\sub{Normalisation and noise}
+If a calibrated reading $s$ spans $[s_{\min},s_{\max}]$, a simple feature is $x=(s-s_{\min})/(s_{\max}-s_{\min})$, clipped to $[0,1]$. A raw value of 600 in a calibrated range 0--1000 gives $x=0.6$. A noisy observation might become 0.63. For a camera region of 100 pixels, 25 detected orange pixels give a colour fraction of 0.25. Add realistic, documented perturbations and distinguish measurement noise from actuator noise. A seed makes a pseudorandom noise sequence reproducible.
+\project{Candidate observation vector: 8 proximity channels + 2 front light channels + 3 camera colour fractions = 13 inputs. Validate the actual device names, units, response curves and headless camera behaviour before training.}
+\checkq{Why use several sensors instead of only proximity?}{Proximity indicates nearby surfaces; light adds orientation information and colour helps distinguish the object of interest.}
+\clearpage
+\blocktitle{03}{Feedback and simulation}{Understand how observation, decisions and movement become continuous behaviour.}
+\sub{The control loop}
+A controller is a function that converts observations into actions. A \emph{closed-loop} controller receives updated observations after every action, so it can react to what happens. An \emph{open-loop} command is determined without this feedback, for example driving forward for a fixed duration.
 \begin{center}
 \begin{tikzpicture}[node distance=6mm]
-\node[block](a){Sensors};\node[block,right=of a](b){ANN};\node[block,right=of b](c){Wheel speeds};\node[block,right=of c](d){Physics};
-\draw[flow](a)--(b);\draw[flow](b)--(c);\draw[flow](c)--(d);\draw[flow](d.north)--++(0,4mm)-|(a.north);
+\node[block](a){Observe $x_t$};\node[block,right=of a](b){Policy $\pi$};\node[block,right=of b](c){Action $a_t$};\node[block,right=of c](d){World state $s_{t+1}$};
+\node[block,below=11mm of d](e){Supervisor};\node[block,left=of e](f){Metrics / reset};
+\draw[flow](a)--(b);\draw[flow](b)--(c);\draw[flow](c)--(d);\draw[flow](d.north)--++(0,5mm)-|(a.north);\draw[flow](d)--(e);\draw[flow](e)--(f);
 \end{tikzpicture}
+\figcap{The agent receives observations; the simulator evaluator can inspect world state separately.}
 \end{center}
-Randomise 3--7 buckets and robot pose without overlaps. Every step, sense, act and update physics. Stop at 60 simulated seconds, full clearance, or a robot boundary violation. The Supervisor measures events and resets the world; the ANN sees only onboard sensors.
-\textbf{Current evidence:} Webots R2025a, 16 ms physics step; fixed wheels at 3 rad/s pushed one bucket out in 5.888 s (previous proposal; \href{https://github.com/pratikadhikari-de/evolutionary-bucket-clearing/actions/runs/48559183001}{CI success}). The stock e-puck radius is about 0.037 m rather than the sheet's 0.08 m default; this affects clearance and must be justified. No evolved behaviour is verified yet.
-\checkq{Is the fixed push an intelligent controller?}{No. It proves physics and scoring on one layout, not generalisation or evolution.}
+\sub{Discrete time, physics step and control step}
+A simulator updates its numerical physics state at fixed intervals. The controller need not change its command at every physics step. With a 16 ms physics step and a 32 ms control interval, physics updates twice per command. A 60 s episode would contain about 1,875 control updates, excluding early termination and warm-up. Simulated time is not necessarily equal to elapsed wall-clock time.
+\sub{One episode from start to finish}
+\begin{enumerate}
+\item Initialise a valid world layout. Reset robot and object poses, velocities, actuator commands and any controller memory. Allow sensors to warm up.
+\item Read sensor values, calculate a bounded action, step the simulator and repeat. Record collisions, object motion and goal events.
+\item Stop when the goal is complete, a safety constraint is violated or the time limit is reached. Return measurements for that episode.
+\end{enumerate}
+A Supervisor is useful for evaluation and resetting. It can know exact poses, but the neural policy should not receive these privileged values if the intended robot only has onboard sensors. The same separation holds when replacing simulation with real hardware.
+\project{The existing fixed push uses equal wheel speeds of 3 rad/s, independent of sensors. Its 5.888 s reported clearance and successful \href{https://github.com/pratikadhikari-de/evolutionary-bucket-clearing/actions/runs/48559183001}{CI run} establish a starting point. The proposed next layer is a seeded episode runner with a 32 ms control interval, verified exits and boundary checks. Confirm repeatability with an A--B--A reset test before evolution.}
+\checkq{Why cannot a successful fixed command prove a learned policy?}{It does not adapt to sensor changes or random layouts. A learned closed-loop policy must respond to its observations.}
 \clearpage
-\topic{02}{ANN, genotype and phenotype}
-\textbf{Task 1.} An ANN is a mathematical function that converts sensor readings into actions. The EA changes the function's parameters, not the robot's body.
+\blocktitle{04}{Neural networks as policies}{Learn how an observation becomes a motor command and how parameters encode a policy.}
+\sub{A single neuron}
+A neuron takes a weighted sum of its inputs, adds a bias, and applies an activation function. For two inputs, $h=\tanh(w_1x_1+w_2x_2+b)$. Weights control influence, the bias shifts the response and the activation introduces nonlinearity. The $\tanh$ function maps real numbers into $(-1,1)$, which suits signed motor commands.
 \begin{center}
-\begin{tikzpicture}[node distance=13mm]
-\node[block,text width=40mm](i){13 inputs\\8 IR + 2 light + 3 colour};\node[block,right=of i](h){8 hidden\\$\tanh$};\node[block,right=of h](o){2 outputs\\left, right};\draw[flow](i)--node[above,font=\scriptsize,yshift=2mm]{104 weights}(h);\draw[flow](h)--node[above,font=\scriptsize,yshift=2mm]{16 weights}(o);
+\begin{tikzpicture}[node distance=5mm]
+\node[block,text width=26mm](a){$x_1=0.8$};\node[block,text width=26mm,below=of a](b){$x_2=0.2$};\node[block,text width=41mm,right=16mm of a,yshift=-7mm](c){Sum + bias\\$0.4-0.2+0.1=0.3$};\node[block,text width=30mm,right=of c](d){$\tanh(0.3)$\\$\approx0.291$};
+\draw[flow](a)--node[above,font=\scriptsize]{$w_1=0.5$}(c);\draw[flow](b)--node[below,font=\scriptsize]{$w_2=-1$}(c);\draw[flow](c)--(d);
 \end{tikzpicture}
-\figcap{Proposed 13--8--2 feedforward network. Sensor features must be calibrated.}
+\figcap{Worked example: a forward pass through one neuron.}
 \end{center}
-\sub{From sensor to motor}
-\begin{tabularx}{\linewidth}{@{}L{.27\linewidth}Y@{}}
-\toprule Concept & Application \\\midrule
-Input $x$ & Eight proximity readings, two front light readings, and orange-pixel occupancy in three image regions (left, centre, right). Normalise and document channel order. \\
-Weights and biases & Weights control how strongly inputs affect neurons; biases shift activation. \\
-Activation $\tanh$ & Maps any real number into $(-1,1)$, enabling forward and reverse wheel commands. \\
-Output & Scale by the motor speed limit, add seeded motor noise, then clamp. Apply realistic sensor noise to input readings too. \\\bottomrule
+\sub{From one neuron to a network}
+A fully connected feedforward network computes a hidden vector and then an output vector. For input $x$, hidden weights $W_h$, output weights $W_o$ and their bias vectors,
+\[h=\tanh(W_hx+b_h),\qquad u=\tanh(W_oh+b_o).\]
+With motor limit $\omega_{\max}$, scale each output and apply motor noise before clamping. For example, $u_L=0.5$ and $u_R=0.8$ at a 6 rad/s limit give 3 and 4.8 rad/s respectively (before noise). Feedforward networks use the current observation; recurrent networks can retain internal state.
+\sub{Encoding a network: genotype and phenotype}
+The \emph{genotype} is the parameter vector; the decoded policy is the controller \emph{phenotype}. With $I$ inputs, $H$ hidden neurons and $O$ outputs, a dense one-hidden-layer network needs
+\[L=IH+H+HO+O=(I+1)H+(H+1)O.\]
+\begin{tabularx}{\linewidth}{@{}L{.24\linewidth}L{.23\linewidth}Y@{}}
+\toprule Parameter & Shape & Candidate 13--8--2 network \\\midrule
+Hidden weights & $8\times13$ & 104 values (genes 1--104) \\
+Hidden biases & 8 & 8 values (105--112) \\
+Output weights & $2\times8$ & 16 values (113--128) \\
+Output biases & 2 & 2 values (129--130) \\\bottomrule
 \end{tabularx}
-\[h=\tanh(W_h x+b_h),\qquad u=\tanh(W_o h+b_o).\]
-\textbf{Example.} One neuron receives $x_1=0.8$, $x_2=0.2$ with weights $0.5,-1$, bias $0.1$, and all other contributions zero. Its sum is $0.5(0.8)-1(0.2)+0.1=0.3$; its activation is $\tanh(0.3)\approx0.291$.
-\sub{What is a genome?}
-A genotype is the encoded vector of numbers; the decoded ANN is the controller phenotype. The behaviour emerges when the phenotype interacts with the environment. With $I$ inputs, $H$ hidden neurons and $O$ outputs:
-\[L=(I+1)H+(H+1)O=14\cdot8+9\cdot2=130.\]
-\begin{tabularx}{\linewidth}{@{}L{.28\linewidth}L{.26\linewidth}Y@{}}
-\toprule Genes (1-based) & Shape & Meaning \\\midrule
-1--104 & $8\times13$ & Hidden weights $W_h$, row by row \\
-105--112 & 8 & Hidden biases $b_h$ \\
-113--128 & $2\times8$ & Output weights $W_o$, left then right \\
-129--130 & 2 & Output biases $b_o$ \\\bottomrule
-\end{tabularx}
-Start with values in $[-1,1]$; clip evolved genes to $[-3,3]$ (proposed). A feedforward network has no internal memory. Recurrence may help track a lost bucket, but adds parameters and state; test it only if justified by replays.
-\checkq{Why can one genome produce different trajectories? How many genes with 12 hidden neurons?}{Different sensor inputs produce different actions. With 12 hidden neurons, the genome has $14\cdot12+13\cdot2=194$ genes.}
+\project{A small 13--8--2 ANN has 130 trainable numbers. This topology is a design candidate, not an assignment-prescribed architecture or a trained model. Define a fixed row-major gene order and test decoding with a known vector.}
+\checkq{If the hidden layer grows to 12, how many parameters are required?}{$(13+1)12+(12+1)2=194$. More parameters generally enlarge the search space.}
 \clearpage
-\topic{03}{Fitness: how do we measure progress?}
-\textbf{Task 2.} Fitness is a scalar used to rank candidate genomes. Task performance is the percentage of buckets actually removed. Do not confuse these two measurements.
-\sub{Primary objective and partial credit}
-Let $N$ be the initial bucket count and $R$ be the number of unique scored exits. For bucket $i$, let $d_i^0$ and $d_i^T$ be initial and final distances to the nearest gap centre. Set $d_i^T=0$ after a valid exit. Use the arena diagonal $D=2\sqrt2$ m as a distance scale for this initial Euclidean variant.
-\[\underbrace{M=100\frac RN}_{\text{task performance (percent)}},\qquad
-P=\operatorname{clip}_{[0,1]}\!\left(\frac{\sum_i(d_i^0-d_i^T)}{ND}\right).\]
-\[F=\begin{cases}R/N+0.05P & \text{if the robot stays inside},\\0 & \text{if the robot leaves the arena}.\end{cases}\]
-The term $P$ rewards net bucket movement toward a gap, even before a successful exit. Its contribution is at most 0.05. On the same valid layout, one additional exit is worth at least $1/7\approx0.143$, so it dominates shaping. This is a proposed objective, not yet validated.
-\sub{Worked example: three buckets}
-\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
-\toprule Bucket & Start (m) & End (m) & Progress (m) & Removed? \\\midrule
-1 & 1.20 & 0.00 & $+1.20$ & Yes \\
-2 & 0.90 & 0.60 & $+0.30$ & No \\
-3 & 0.50 & 0.70 & $-0.20$ & No \\\midrule
-Total & & & $+1.30$ & 1 of 3 \\\bottomrule
-\end{tabularx}
-\[P=\frac{1.30}{3(2\sqrt2)}\approx0.153,\quad F\approx0.341,\quad M=33.3\%.\]
-The fitness is not the percentage cleared. If the robot crosses the boundary, $F=0$; still report the actual removals and the safety violation.
-\sub{How can evolution exploit a bad fitness?}
-\begin{tabularx}{\linewidth}{@{}L{.32\linewidth}Y@{}}
-\toprule Unwanted behaviour & Safeguard \\\midrule
-Spinning or wall-following & Do not reward robot travel alone. \\
-Pushing back and forth & Net initial-to-final progress avoids counting the same movement repeatedly. \\
-Pushing into the T-wall & Euclidean distance can be misleading; see Lesson 04. \\
-Leaving through a gap & Check robot footprint throughout the episode; count each bucket exit once through a legal opening. \\\bottomrule
-\end{tabularx}
-\textbf{Across layouts:} evaluate each genotype on $K$ seeds and rank by mean fitness $\overline F=\frac1K\sum_{k=1}^K F_k$. Use common seeds within a generation. If almost all candidates score zero, inspect replays first: failure to approach, contact, push, or cross the gap requires different diagnostics.
-\checkq{Why not reward the robot's distance travelled?}{It could learn to spin or drive endlessly without moving any bucket. The reward must reflect the task.}
-\clearpage
-\topic{04}{Euclidean vs. Manhattan vs. path distance}
-\textbf{Problem.} A bucket may get closer to the gap in a straight line while being pushed into the T-wall. A deterministic shortest-path algorithm can assess better partial progress without controlling the robot.
+\blocktitle{05}{Geometry and shortest paths}{Learn to measure physical progress when obstacles block the direct route.}
+\sub{Three ways to measure distance}
+Euclidean distance is the straight-line separation between points. Manhattan distance counts axis-aligned movement. Neither knows that a wall exists. A shortest path is the minimum-cost legal route through a representation of free space.
 \begin{center}
 \begin{tikzpicture}[scale=.90]
 \foreach \x in {-2,-1,0,1,2}{\foreach \y in {0,1,2,3,4}{\draw[gray!35] (\x-.5,\y-.5) rectangle (\x+.5,\y+.5);}}
@@ -131,83 +158,84 @@ Leaving through a gap & Check robot footprint throughout the episode; count each
 \node[anchor=west,font=\small] at (2.65,2.4){Blocked straight line};\draw[amber,thick,dashed] (2.65,2)--(3.2,2);
 \node[anchor=west,font=\small] at (2.65,.9){Occupied T-wall cells};\fill[slate] (2.65,.3) rectangle (3.15,.65);
 \end{tikzpicture}
-\figcap{Illustrative unit grid: start $(0,0)$, goal $(0,4)$. Dark cells are blocked.}
+\figcap{Illustrative grid: start $(0,0)$, goal $(0,4)$. Only horizontal and vertical steps are allowed.}
 \end{center}
-\begin{tabularx}{\linewidth}{@{}L{.26\linewidth}Y L{.20\linewidth}@{}}
-\toprule Metric & Meaning & Example \\\midrule
-Euclidean & $\sqrt{(x-x_g)^2+(y-y_g)^2}$; direct distance, ignores walls. & 4 units \\
-Manhattan & $|x-x_g|+|y-y_g|$; axis-aligned, ignores walls. & 4 steps \\
-Shortest path & Count legal four-neighbour steps around blocked cells. & 8 steps \\\bottomrule
+\begin{tabularx}{\linewidth}{@{}L{.25\linewidth}Y L{.19\linewidth}@{}}
+\toprule Metric & Definition & Example \\\midrule
+Euclidean & $\sqrt{(x-x_g)^2+(y-y_g)^2}$ & 4 units \\
+Manhattan & $|x-x_g|+|y-y_g|$ & 4 steps \\
+Shortest path & Count legal grid steps around the obstacle. & 8 steps \\\bottomrule
 \end{tabularx}
-\textbf{Key insight.} Moving the bucket from $(0,0)$ to $(1,0)$ increases Euclidean distance to $\sqrt{17}$ and Manhattan distance to 5, but reduces the shortest-path distance from 8 to 7 steps. The bucket has made useful progress by moving sideways.
-\sub{How to implement the idea conceptually}
-\begin{enumerate}
-\item Represent valid bucket-centre positions on a grid; inflate walls by the bucket radius and a discretisation margin. Mark legal gap crossing cells as goals.
-\item Run multi-source breadth-first search (BFS) from all goal cells to obtain the nearest legal path distance for each reachable cell. Multiply steps by grid spacing for metres. Dijkstra handles unequal costs; A* can use Manhattan distance as a heuristic for a single goal on a four-neighbour grid.
-\item Replace $d_i$ in Lesson 03 with this distance; use a fixed normalisation scale covering reachable distances. Define and test unreachable-cell handling before training.
-\end{enumerate}
-\textbf{Decision for our project.} Begin with Euclidean shaping. Inspect bucket traces near the T-wall; compare the path metric in a small pilot if direct distance misleads. Freeze the metric before final comparisons. The grid ignores the robot's pushing stance and moving buckets, so it is an approximation, not proof of pushability. Keep it in the evaluator, not the ANN.
-\checkq{Does Manhattan distance alone solve the T-wall issue?}{No. A search through free cells is what accounts for obstacles.}
+Moving one step sideways to $(1,0)$ increases the Euclidean distance to $\sqrt{17}$ and Manhattan distance to 5, but reduces the true shortest-path distance to 7 steps. A useful detour can appear worse under a direct-distance metric.
+\sub{A deterministic search over free space}
+Represent the world as an occupancy grid. Block walls and inflate them by the moving object's radius plus a discretisation margin. Breadth-first search (BFS) explores neighbours in increasing step count, giving shortest paths for equal costs. Dijkstra handles unequal nonnegative costs. A* adds a heuristic estimate of the remaining cost, such as Manhattan distance on a four-neighbour unit grid. For many fixed goal cells, a multi-source BFS can precompute the nearest reachable goal distance once.
+\project{Compute the distance from a bucket centre to a legal gap crossing. Start with Euclidean distance, then assess whether a static path-distance field corrects misleading progress near the T-wall. It ignores moving buckets and room for the robot to push, so it cannot prove physical pushability. Keep this computation in the evaluator.}
+\checkq{Does using Manhattan distance make an evaluator obstacle-aware?}{No. Searching valid free cells around obstacles is what makes the result obstacle-aware.}
 \clearpage
-\topic{05}{How evolution learns}
-\textbf{Tasks 3--5.} Evolution searches for good genomes by evaluating them, selecting stronger candidates and creating variants. It does not backpropagate errors or use labelled training data.
+\blocktitle{06}{Objectives, rewards and fitness}{Learn to turn observed behaviour into a score that guides learning.}
+\sub{Goal, metric and fitness are different}
+A goal describes the desired outcome. A task metric measures success directly. Fitness is a scalar objective used to rank candidate policies. A shaping term can give partial credit before the goal is reached, but must not overpower the actual goal. Constraints can invalidate otherwise high-scoring behaviour.
+\sub{Example: measuring bucket clearance}
+Let $N$ be initial buckets and $R$ be unique valid removals. For each bucket $i$, measure distance to the nearest gap at the start $d_i^0$ and end $d_i^T$; after a scored removal set $d_i^T=0$. Let $D$ be a fixed distance scale. A proposed fitness is
+\[M=100\frac RN,\qquad P=\operatorname{clip}_{[0,1]}\!\left(\frac{\sum_i(d_i^0-d_i^T)}{ND}\right),\]
+\[F=\begin{cases}R/N+0.05P & \text{if the robot stays inside},\\0 & \text{if the robot violates the boundary}.\end{cases}\]
+$M$ is the actual clearance percentage. $P$ is net normalised progress; $F$ is the optimisation score. The factor 0.05 keeps partial progress secondary. On the same valid layout with at most seven buckets, one more removal is worth at least $1/7>0.05$.
+
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule Bucket & Start (m) & End (m) & Progress (m) & Removed? \\\midrule
+1 & 1.20 & 0.00 & $+1.20$ & Yes \\
+2 & 0.90 & 0.60 & $+0.30$ & No \\
+3 & 0.50 & 0.70 & $-0.20$ & No \\\midrule
+Total & & & $+1.30$ & 1 of 3 \\\bottomrule
+\end{tabularx}
+
+For a 2 m square use $D=2\sqrt2$ m for the Euclidean variant. Then $P\approx0.153$, $F\approx0.341$ and $M=33.3\%$. This is an illustrative calculation, not an experimental result.
+\sub{Reward exploitation and aggregation}
+Rewarding robot travel can favour aimless driving. Adding every positive movement can reward repeated back-and-forth motion. Net start-to-end bucket progress limits such double counting; replay near obstacles to detect remaining loopholes. Boundary violations receive zero fitness, but still log raw removals and the violation. To reduce dependence on a single layout, evaluate each genome on $K$ episodes and use $\overline F=\sum_{k=1}^K F_k/K$.
+\project{The physical scoring event is a bucket centre crossing an opening, counted once with valid lateral clearance. Check the robot footprint throughout. Compare direct and obstacle-aware distances only in a controlled pilot; keep the chosen fitness fixed for final comparisons.}
+\checkq{If the robot scores 100\% clearance but leaves the arena, is it a successful safe controller?}{No. Its raw clearance and safety failure must both be reported; under the proposed fitness its score is zero.}
+\clearpage
+\blocktitle{07}{Evolutionary search}{Understand how a population of candidate policies improves without gradients.}
+\sub{The search process}
+An evolutionary algorithm (EA) maintains a population of genotypes. It evaluates each candidate, selects parents, creates variation and replaces the population. Fitness is a selection signal, not a differentiable error used for backpropagation. The ANN controls movement; the EA searches its parameters across episodes.
 \begin{center}
 \begin{tikzpicture}[node distance=6mm]
 \node[block](p){Population};\node[block,right=of p](e){Evaluate fitness};\node[block,right=of e](s){Select parents};\node[block,right=of s](m){Vary offspring};\draw[flow](p)--(e);\draw[flow](e)--(s);\draw[flow](s)--(m);\draw[flow](m.south)--++(0,-4mm)-|(p.south);
 \end{tikzpicture}
-\figcap{One generation: evaluate, select, reproduce, repeat. Keep one elite unchanged.}
+\figcap{One generation evaluates policies and produces candidates for the next generation.}
 \end{center}
-\begin{tabularx}{\linewidth}{@{}L{.22\linewidth}Y@{}}
+\begin{tabularx}{\linewidth}{@{}L{.25\linewidth}Y@{}}
 \toprule Operator & Meaning and example \\\midrule
-Tournament selection & Sample 3 candidates; if their fitnesses are 0.1, 0.4 and 0.2, choose the 0.4 candidate as parent. Higher tournament size increases selection pressure. \\
-Elitism & Copy the best genome into the next generation unchanged; re-evaluate it on the next seed schedule. \\
-Mutation & With probability 0.05 per gene, add Gaussian noise $\mathcal N(0,0.2^2)$ and clip to $[-3,3]$. A genome of 130 genes has 6.5 mutated genes on average. \\
-Arithmetic crossover & Blend parent genomes: $g'=\alpha g_a+(1-\alpha)g_b$. For genes 0.8 and $-0.4$, $\alpha=0.25$ gives $-0.1$. Mutate offspring afterwards. \\\bottomrule
+Selection & Tournament selection samples a few individuals and picks the fittest. From scores 0.1, 0.4 and 0.2, select 0.4. Larger tournaments increase selection pressure. \\
+Elitism & Copy a strong genome unchanged into the next generation. It must still be re-evaluated if the layout schedule changes. \\
+Mutation & With probability $p_m$ per gene, add random Gaussian noise of standard deviation $\sigma$. If $p_m=0.05$, expect 6.5 attempted changes in 130 genes. \\
+Crossover & Combine parents. For arithmetic crossover, $g'=\alpha g_a+(1-\alpha)g_b$. With genes 0.8 and $-0.4$ and $\alpha=0.25$, obtain $-0.1$. \\\bottomrule
 \end{tabularx}
-\sub{Complete algorithm (pseudocode)}
-{\small\ttfamily
-Initialise seeded population of random genomes.\par
-For each evaluated generation:\par
-\hspace*{1em}Evaluate every genome on the same K episode seeds.\par
-\hspace*{1em}Record best and mean fitness; validate at fixed checkpoints.\par
-\hspace*{1em}Save the best validation-scoring checkpoint.\par
-\hspace*{1em}If not the final generation: keep one elite.\par
-\hspace*{2em}Fill remaining slots by tournaments, optional crossover,\par
-\hspace*{2em}mutation and clipping.\par}
-\sub{Starting parameters (proposed, not tuned)}
-\begin{tabularx}{\linewidth}{@{}Y L{.39\linewidth}@{}}
-\toprule Parameter & Initial candidate \\\midrule
-Population / evaluated generations / episodes per genome & 16 / 15 / 2 \\
-Hidden neurons / gene mutation rate / Gaussian $\sigma$ & 8 / 0.05 / 0.20 \\
-Tournament size / elite count / crossover probability & 3 / 1 / 0 versus 0.50 \\
-Final episode limit / independent runs per configuration & 60 s / 5 \\\bottomrule
-\end{tabularx}
-\textbf{Why compare crossover?} Two networks can represent the same function with permuted hidden neurons. Blending weights by index may break useful behaviours. Mutation-only is the baseline; compare on equal budgets. Test nearby mutation sizes (0.10, 0.20, 0.40) in small pilots as compute permits; record evidence for final choices.
-\checkq{Why does random mutation lead to learning?}{Mutation creates variation; selection preferentially reproduces genomes with higher observed fitness. Improvement is not guaranteed in every generation.}
+\sub{Exploration vs. exploitation}
+Exploration searches new regions of the parameter space; exploitation refines promising solutions. Mutation and diverse populations aid exploration. Selection and elitism favour exploitation. Too much mutation can destroy useful behaviour; too little variation can lead to premature convergence. Crossover is not automatically helpful: hidden neurons can be permuted without changing a network's function, so blending genes by index may mix incompatible internal representations.
+\project{Initial candidate: 16 genomes, 15 evaluated generations, 2 layouts per genome, tournament size 3, 1 elite, mutation rate 0.05 and $\sigma=0.20$. Compare mutation-only with crossover probability 0.50 under matched budgets. Start with a simple single-bucket layout before increasing difficulty. These are untuned settings.}
+\checkq{Does random mutation by itself make a population better?}{No. It generates variation. Selection favours the variants that perform better on the evaluation conditions; improvement is not guaranteed every generation.}
 \clearpage
-\topic{06}{Experiments, evidence and final report}
-\textbf{Tasks 6--7.} A good experiment measures generalisation, not just one lucky run. The report must explain every choice, show evidence and discuss failures.
-\sub{Three separate sets of episode seeds}
+\blocktitle{08}{Experiments and generalisation}{Learn how to judge a learned policy, quantify uncertainty and reproduce results.}
+\sub{Separate learning from testing}
 \begin{tabularx}{\linewidth}{@{}L{.24\linewidth}Y@{}}
-\toprule Set & Purpose \\\midrule
-Training & Rank genomes during evolution; rotate seed schedules and use common seeds within a generation. \\
-Validation & Compare hyperparameters and select checkpoints; separate fixed layouts. \\
-Held-out test & Assess the selected controller on at least 5 unseen environments; never tune on these. \\\bottomrule
+\toprule Data / seeds & Purpose \\\midrule
+Training & Evaluate fitness during the search. Use common episode seeds for candidates compared in a generation. \\
+Validation & Compare design settings and choose checkpoints on separate, fixed layouts. \\
+Held-out test & Assess the selected policy on unseen layouts; do not use these results to tune it. \\\bottomrule
 \end{tabularx}
-Run each final configuration with five independent evolution seeds. Pair mutation-only and crossover runs on the same initial populations and layout schedules where practical. Log layout, variation and sensor/motor noise seeds separately.
-\sub{Compute: plan from measured throughput}
-\[E=\underbrace{16}_{\rm population}\cdot\underbrace{15}_{\rm generations}\cdot\underbrace{2}_{\rm episodes}\cdot\underbrace{2}_{\rm configurations}\cdot\underbrace{5}_{\rm seeds}=4{,}800.\]
-At 1 episode/s aggregate, training takes 80 minutes; at 0.25 episode/s it takes 320 minutes. These are illustrative estimates, excluding pilots, validation and testing. Measure throughput in the actual headless setup with camera and noise enabled before committing to the budget.
-\sub{Development order and evidence checklist}
-\begin{tabularx}{\linewidth}{@{}L{.30\linewidth}Y@{}}
-\toprule Stage & What to prove \\\midrule
-A. Fixed physics \textcolor{teal}{(verified)} & One bucket crosses gap; robot stays inside. \href{https://github.com/pratikadhikari-de/evolutionary-bucket-clearing/commit/8fd800ec68b341f611315a936be1b9794db8f396}{Baseline revision 8fd800e}. \\
-B. Evaluation (next) & Seeded, non-overlapping layouts; A--B--A reset; sensor calibration, noise, exit, timeout, collision and safety checks; throughput. \\
-C. ANN and EA & Known-genome decoding; legal motor outputs; evolve on fixed then random single bucket; proceed to 3--7 buckets. \\
-D. Final comparison & Freeze settings; report five runs/configuration, best and mean fitness curves with spread; keep logs and selected genomes. \\
-E. Held-out and demo & Box plots of removal and completed-run times; report timeouts and safety violations separately. Three representative successful replays if achieved (unseen start, near corner, many buckets); explain failures and report seed, time, removal. \\\bottomrule
-\end{tabularx}
-\textbf{Report status.} Only A is verified. Record each choice, rejected alternative, reason and evidence. Save code revision, config, seed lists, raw metrics, checkpoints and replay traces; regenerate plots from logs. Final deliverables: modular commented code, one-command evaluation, pinned dependencies, report (suggested 10--15 pages), live demo and 20--30 min presentation including Q\&A. No fabricated results.
-\checkq{Why not tune using the test set?}{It would no longer measure unseen generalisation. Use validation for decisions.}
-{\footnotesize\color{slate}\textbf{References and integrity.} Course Task Sheet 1, WS26, pp. 1--6; \href{https://github.com/cyberbotics/webots/blob/R2025a/docs/reference/supervisor.md}{Webots R2025a Supervisor reference}; \href{https://github.com/pratikadhikari-de/evolutionary-bucket-clearing/blob/eda5352bfea88e4c4e9b4f6da880cd3db75c775c/docs/evolutionary-robotics-proposal.tex}{original technical proposal}. Disclose AI assistance and actual team contributions. Every member must explain the code and choices: inability to explain AI-generated code is a rejection criterion. This guide is not a finished submission.}
+Evolution and simulated environments are stochastic. Repeat whole evolutionary runs with independent evolution seeds, not merely episodes of one trained policy. Pair initial populations and episode schedules across configurations where practical. Record seeds for variation, layout and noise separately.
+\sub{A small statistical example}
+Suppose three independent runs achieve 20\%, 40\% and 60\% mean held-out removal. Their mean is 40\% and sample standard deviation is 20 percentage points. The mean estimates typical performance; the spread indicates variability between runs. Plot best and mean training fitness over generations, and report held-out clearance separately. Completion times should distinguish completed runs, timeouts and safety violations.
+\sub{Compute and reproducibility}
+Total training episodes for $P$ individuals, $G$ evaluated generations, $K$ layouts, $C$ configurations and $S$ independent runs are $E=PGKCS$. With $16\times15\times2\times2\times5=4{,}800$ episodes, measured aggregate throughput of 1 episode/s would imply 80 minutes of training, excluding validation, pilots and startup. Measure throughput before choosing a budget.
+\project{Our planned comparison uses five independent runs per final configuration and held-out layouts not used in training or validation. Save the code revision, config, simulator version, seeds, genomes, raw metrics, traces and termination reasons. Only the fixed pushing baseline is currently documented as verified.}
+\sub{Putting all eight building blocks together}
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+\node[block,text width=34mm](a){Physics + sensors\\Blocks 1--2};\node[block,text width=34mm,right=of a](b){Control + ANN\\Blocks 3--4};\node[block,text width=34mm,right=of b](c){Distance + fitness\\Blocks 5--6};\node[block,text width=34mm,right=of c](d){EA + evidence\\Blocks 7--8};\draw[flow](a)--(b);\draw[flow](b)--(c);\draw[flow](c)--(d);
+\end{tikzpicture}
+\end{center}
+\checkq{Why keep an untouched test set?}{It measures generalisation rather than performance on environments used to make design decisions.}
+{\footnotesize\color{slate}\textbf{Further reading and project record.} \href{https://github.com/cyberbotics/webots/blob/R2025a/docs/reference/supervisor.md}{Webots R2025a Supervisor reference}; \href{https://github.com/cyberbotics/webots/tree/c6793d8f7230a311c4bc2a3101d9f1a8bc0aa01b/projects/robots/gctronic/e-puck}{pinned e-puck model}; \href{https://github.com/pratikadhikari-de/evolutionary-bucket-clearing/blob/eda5352bfea88e4c4e9b4f6da880cd3db75c775c/docs/evolutionary-robotics-proposal.tex}{original project proposal}. The assignment specification remains a separate source of requirements. The examples and proposed methods in this guide are not measured results; disclose AI assistance in any eventual submission.}
 \end{document}
