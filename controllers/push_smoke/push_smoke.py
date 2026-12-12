@@ -23,6 +23,9 @@ def finish(robot, passed, description):
     receipt = os.environ.get("BUCKET_SMOKE_RECEIPT")
     if receipt:
         Path(receipt).write_text(result + "\n", encoding="utf-8")
+    image_path = os.environ.get("BUCKET_SMOKE_IMAGE")
+    if image_path:
+        robot.exportImage(image_path, 95)
     if os.environ.get("BUCKET_SMOKE_QUIT") == "1":
         robot.simulationQuit(0 if passed else 1)
     else:

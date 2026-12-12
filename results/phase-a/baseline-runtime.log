@@ -1,0 +1,121 @@
+INFO: e-puck: Starting controller: /media/pratik/ssd_linux/evolutionary-bucket-clearing/baseline/e-puck/controllers/e-puck/e-puck
+e-puck robot
+accelerometer values = 0.00 0.00 9.85
+estimated distance covered by left wheel: 0 m.
+estimated distance covered by right wheel: 0 m.
+estimated change of orientation: 0 rad.
+accelerometer values = 0.10 0.00 9.83
+estimated distance covered by left wheel: 0.0070336 m.
+estimated distance covered by right wheel: 0.006908 m.
+estimated change of orientation: -0.00241538 rad.
+accelerometer values = -0.00 0.00 9.86
+estimated distance covered by left wheel: 0.0139416 m.
+estimated distance covered by right wheel: 0.0139416 m.
+estimated change of orientation: 0 rad.
+accelerometer values = -0.01 0.00 9.82
+estimated distance covered by left wheel: 0.0209752 m.
+estimated distance covered by right wheel: 0.0209752 m.
+estimated change of orientation: 0 rad.
+accelerometer values = 0.01 -0.00 9.81
+estimated distance covered by left wheel: 0.0280088 m.
+estimated distance covered by right wheel: 0.0280088 m.
+estimated change of orientation: 0 rad.
+accelerometer values = 0.01 -0.00 9.83
+estimated distance covered by left wheel: 0.0350424 m.
+estimated distance covered by right wheel: 0.0349168 m.
+estimated change of orientation: -0.00241538 rad.
+accelerometer values = -0.01 0.00 9.80
+estimated distance covered by left wheel: 0.042076 m.
+estimated distance covered by right wheel: 0.0419504 m.
+estimated change of orientation: -0.00241538 rad.
+accelerometer values = 0.00 0.00 9.80
+estimated distance covered by left wheel: 0.0491096 m.
+estimated distance covered by right wheel: 0.048984 m.
+estimated change of orientation: -0.00241538 rad.
+accelerometer values = -0.00 -0.00 9.77
+estimated distance covered by left wheel: 0.0560176 m.
+estimated distance covered by right wheel: 0.0560176 m.
+estimated change of orientation: 0 rad.
+accelerometer values = 0.00 -0.00 9.84
+estimated distance covered by left wheel: 0.0630512 m.
+estimated distance covered by right wheel: 0.0629256 m.
+estimated change of orientation: -0.00241538 rad.
+accelerometer values = 0.00 -0.00 9.85
+estimated distance covered by left wheel: 0.0700848 m.
+estimated distance covered by right wheel: 0.0698336 m.
+estimated change of orientation: -0.00483077 rad.
+accelerometer values = -0.00 0.00 9.81
+estimated distance covered by left wheel: 0.0769928 m.
+estimated distance covered by right wheel: 0.0768672 m.
+estimated change of orientation: -0.00241538 rad.
+accelerometer values = 0.00 0.00 9.82
+estimated distance covered by left wheel: 0.0839008 m.
+estimated distance covered by right wheel: 0.0840264 m.
+estimated change of orientation: 0.00241538 rad.
+accelerometer values = 0.00 0.00 9.81
+estimated distance covered by left wheel: 0.0909344 m.
+estimated distance covered by right wheel: 0.09106 m.
+estimated change of orientation: 0.00241538 rad.
+accelerometer values = -0.00 0.00 9.83
+estimated distance covered by left wheel: 0.0978424 m.
+estimated distance covered by right wheel: 0.0980936 m.
+estimated change of orientation: 0.00483077 rad.
+accelerometer values = -0.00 -0.00 9.82
+estimated distance covered by left wheel: 0.104876 m.
+estimated distance covered by right wheel: 0.105002 m.
+estimated change of orientation: 0.00241538 rad.
+accelerometer values = 0.01 -0.00 9.86
+estimated distance covered by left wheel: 0.112035 m.
+estimated distance covered by right wheel: 0.11191 m.
+estimated change of orientation: -0.00241538 rad.
+accelerometer values = -0.01 -0.00 9.79
+estimated distance covered by left wheel: 0.119069 m.
+estimated distance covered by right wheel: 0.118943 m.
+estimated change of orientation: -0.00241538 rad.
+accelerometer values = -0.00 -0.00 9.84
+estimated distance covered by left wheel: 0.125977 m.
+estimated distance covered by right wheel: 0.125851 m.
+estimated change of orientation: -0.00241538 rad.
+accelerometer values = 0.01 0.00 9.81
+estimated distance covered by left wheel: 0.13301 m.
+estimated distance covered by right wheel: 0.132885 m.
+estimated change of orientation: -0.00241538 rad.
+accelerometer values = -0.01 0.00 9.86
+estimated distance covered by left wheel: 0.139918 m.
+estimated distance covered by right wheel: 0.139918 m.
+estimated change of orientation: 0 rad.
+accelerometer values = -0.01 0.00 9.82
+estimated distance covered by left wheel: 0.146952 m.
+estimated distance covered by right wheel: 0.146952 m.
+estimated change of orientation: 0 rad.
+accelerometer values = -0.00 0.00 9.82
+estimated distance covered by left wheel: 0.15386 m.
+estimated distance covered by right wheel: 0.15386 m.
+estimated change of orientation: 0 rad.
+accelerometer values = 0.01 0.00 9.77
+estimated distance covered by left wheel: 0.160894 m.
+estimated distance covered by right wheel: 0.160894 m.
+estimated change of orientation: 0 rad.
+accelerometer values = -0.01 -0.00 9.82
+estimated distance covered by left wheel: 0.167927 m.
+estimated distance covered by right wheel: 0.167802 m.
+estimated change of orientation: -0.00241538 rad.
+accelerometer values = 0.00 -0.00 9.72
+estimated distance covered by left wheel: 0.174835 m.
+estimated distance covered by right wheel: 0.174835 m.
+estimated change of orientation: 0 rad.
+accelerometer values = 0.01 0.00 9.79
+estimated distance covered by left wheel: 0.181869 m.
+estimated distance covered by right wheel: 0.181869 m.
+estimated change of orientation: 0 rad.
+accelerometer values = -0.02 0.00 9.79
+estimated distance covered by left wheel: 0.188777 m.
+estimated distance covered by right wheel: 0.188902 m.
+estimated change of orientation: 0.00241538 rad.
+INFO: e-puck: Terminating.
+WARNING: e-puck: The process crashed some time after starting successfully.
+accelerometer values = 0.01 -0.00 9.88
+estimated distance covered by left wheel: 0.195685 m.
+estimated distance covered by right wheel: 0.19581 m.
+estimated change of orientation: 0.00241538 rad.
+WARNING: 'e-puck' controller crashed.

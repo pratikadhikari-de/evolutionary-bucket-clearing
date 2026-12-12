@@ -23,7 +23,7 @@ WorldInfo {
   ]
 }
 Viewpoint {
-  orientation 1 0 0 0.45
+  orientation -0.48091202 0.48091202 0.73310795 1.87638815
   position 0 -1.65 3.8
 }
 DirectionalLight {

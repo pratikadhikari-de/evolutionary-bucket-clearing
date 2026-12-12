@@ -13,3 +13,8 @@ __pycache__/
 
 # Downloaded upstream Webots robot model and textures.
 /.webots-assets/
+
+# Local development environment and generated Webots scene.
+/.venv/
+/.serena/
+/worlds/assignment-generated-*.wbt

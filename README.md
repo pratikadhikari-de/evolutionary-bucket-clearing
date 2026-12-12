@@ -14,9 +14,16 @@ Ubuntu package installation normally uses `/usr/local/webots`.
 
 ```sh
 export WEBOTS_HOME=/usr/local/webots
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
 make -C baseline/e-puck/controllers/e-puck
 "$WEBOTS_HOME/webots" --mode=realtime --stdout --stderr baseline/e-puck/worlds/e-puck.wbt
 ```
+
+For a portable release missing upstream sample assets, run
+`python scripts/prepare_upstream_sample.py "$WEBOTS_HOME"` with a writable
+installation. The helper uses the release's pinned source revision.
 
 You can also open `baseline/e-puck/worlds/e-puck.wbt` from the Webots desktop
 application after building the controller. Press Play if the simulation is
@@ -51,6 +58,9 @@ when it records the result.
 "$WEBOTS_HOME/webots" --mode=realtime --stdout --stderr worlds/bucket_push_smoke.wbt
 ```
 
+Set `BUCKET_SMOKE_IMAGE` to an absolute JPEG or PNG path to export the Webots
+viewport when the bucket crosses the gap.
+
 With Xvfb installed, run the same check in batch mode. The controller prints
 the elapsed simulated time and both positions and exits Webots with the test
 result. A pass requires the bucket centre to cross the east gap while the
@@ -65,6 +75,9 @@ The smoke scene uses a fixed start pose and Webots seed 42. The controller's
 position checks use the Webots Supervisor API solely to measure the trial.
 This driving routine is a physics test. The next assignment stage adds
 randomised layouts and evaluates an evolved ANN through the robot's sensors.
+
+See the [development status](docs/DEVELOPMENT_STATUS.md) for measured results,
+evidence, and the task-sheet requirements.
 
 ## Upstream
 

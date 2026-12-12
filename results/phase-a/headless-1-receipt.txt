@@ -1,0 +1,1 @@
+BUCKET_SMOKE PASS east gap crossed, time_s=5.888, bucket_xy=(1.0000, 0.0000), robot_xy=(0.9133, -0.0000)
