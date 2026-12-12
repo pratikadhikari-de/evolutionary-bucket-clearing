@@ -10,56 +10,69 @@ Webots R2025a physics with a 13–8–2 feedforward neural controller. The deadl
 | crossover-11 | 0/4 | 0 | 0 | 0 | pending |
 | mutation-23 | 4/4 | 61 | 20 | 3 | [saved](final/mutation-23/best-genome.json) |
 | crossover-23 | 4/4 | 63 | 19 | 2 | [saved](final/crossover-23/best-genome.json) |
-| mutation-37 | 0/4 | 0 | 0 | 0 | pending |
-| crossover-37 | 0/4 | 0 | 0 | 0 | pending |
-| mutation-51 | 0/4 | 0 | 0 | 0 | pending |
+| mutation-37 | 4/4 | 63 | 20 | 1 | [saved](final/mutation-37/best-genome.json) |
+| crossover-37 | 4/4 | 63 | 20 | 1 | [saved](final/crossover-37/best-genome.json) |
+| mutation-51 | 4/4 | 64 | 20 | 0 | [saved](final/mutation-51/best-genome.json) |
 | crossover-51 | 0/4 | 0 | 0 | 0 | pending |
 | mutation-79 | 0/4 | 0 | 0 | 0 | pending |
 | crossover-79 | 0/4 | 0 | 0 | 0 | pending |
 
 | Training phase | Valid episodes | Any removal | Mean removed | Sample SD (pp) | Full clearance | Time limit | Boundary exits | Collision events |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| mutation, fixed | 16 | 4 | 25.00% | 44.72 | 4 | 12 | 0 | 41 |
-| mutation, single | 16 | 0 | 0.00% | 0.00 | 0 | 15 | 1 | 2 |
-| mutation, full | 29 | 4 | 1.97% | 5.01 | 0 | 18 | 11 | 501 |
-| crossover, fixed | 16 | 4 | 25.00% | 44.72 | 4 | 12 | 0 | 41 |
-| crossover, single | 16 | 0 | 0.00% | 0.00 | 0 | 14 | 2 | 25 |
-| crossover, full | 31 | 4 | 1.84% | 4.87 | 0 | 25 | 6 | 372 |
+| mutation, fixed | 47 | 8 | 17.02% | 37.99 | 8 | 37 | 2 | 480 |
+| mutation, single | 48 | 0 | 0.00% | 0.00 | 0 | 35 | 13 | 4 |
+| mutation, full | 93 | 4 | 0.61% | 2.91 | 0 | 81 | 12 | 655 |
+| crossover, fixed | 31 | 6 | 19.35% | 40.16 | 6 | 23 | 2 | 119 |
+| crossover, single | 32 | 0 | 0.00% | 0.00 | 0 | 23 | 9 | 25 |
+| crossover, full | 63 | 4 | 0.91% | 3.51 | 0 | 57 | 6 | 372 |
 
-Saved generation time totals 10.17 wall minutes across the study. Valid training and validation episodes account for 141.07 simulated minutes. Checkpoints contain 5 infrastructure errors. Wall time covers generation work, including retries, and excludes aborted work that had no written checkpoint. Logs preserve that work separately.
+Saved generation time totals 20.37 wall minutes across the study. Valid training and validation episodes account for 366.50 simulated minutes. Checkpoints contain 7 infrastructure errors. Wall time covers generation work, including retries, and excludes aborted work that had no written checkpoint. Logs preserve that work separately.
 
 ## Held-out evaluation
 
-No held-out physical measurements were available when this summary was built.
+A validation-only freeze selected mutation-37, crossover-37 at 2026-12-12T22:01:24.260060+00:00, for 10 predefined environment/noise pairs. The freeze lists 6 runs incomplete at selection.
+
+| Selected configuration | Valid episodes | Any removal | Mean removed | Sample SD (pp) | Full clearance | Time limit | Boundary exits | Collision events |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| mutation | 10 | 0 | 0.00% | 0.00 | 0 | 10 | 0 | 0 |
+| crossover | 9 | 0 | 0.00% | 0.00 | 0 | 9 | 0 | 0 |
+
+Recorded held-out infrastructure errors: 1. Simulator termination on the time limit is a measured incomplete episode. Infrastructure errors carry no performance score.
+
+[Removal distribution](figures/held-out-removal.pdf) · [Episode duration](figures/held-out-times.pdf) · [Boundary exits and contacts](figures/held-out-safety.pdf).
+
+- mutation: 8/10 episodes met the descriptive turning-in-place criterion, with opposite wheel commands in at least 80% of samples and a position bounding-box diagonal of at most 0.15 m. Mean opposite-command fraction was 100.0%. [Motion measurements](figures/held-out-motion.csv).
+- crossover: 6/9 episodes met the descriptive turning-in-place criterion, with opposite wheel commands in at least 80% of samples and a position bounding-box diagonal of at most 0.15 m. Mean opposite-command fraction was 99.5%. [Motion measurements](figures/held-out-motion.csv).
 
 ## Technical conclusions
 
-1. **Removal versus shaping.** Among 60 valid full-layout training episodes, 8 collected at least one bucket and 0 did so within the arena. Full validation recorded 0 episodes with any removal out of 39. Use the per-stage table when comparing generations. The task changes between generations 1, 2 and 3. In the fixed-layout sigma 0.10 pilot, removal rose from 1/8 individuals at generation 1 to 3/8 at generation 2 under the recorded seed schedule. A changed genome safely removed the bucket in 6.096 s.
+1. **Removal versus shaping.** Among 156 valid full-layout training episodes, 8 collected at least one bucket and 0 did so within the arena. Full validation recorded 0 episodes with any removal out of 99. Use the per-stage table when comparing generations. The task changes between generations 1, 2 and 3. In the fixed-layout sigma 0.10 pilot, removal rose from 1/8 individuals at generation 1 to 3/8 at generation 2 under the recorded seed schedule. A changed genome safely removed the bucket in 6.096 s.
 
-2. **Evolutionary configurations.** Completed runs: 1/5 mutation, 1/5 crossover; 1 matched evolutionary seeds had both runs reach their final checkpoint. Consult the run table for realized budget and the held-out results for the selected individual controllers.
+2. **Evolutionary configurations.** Completed runs: 3/5 mutation, 2/5 crossover; 2 matched evolutionary seeds had both runs reach their final checkpoint. Consult the run table for realized budget and the held-out results for the selected individual controllers.
 
-3. **Crossover effect.** The paired validation difference (crossover minus mutation) on 1 complete pairs was +0.00 percentage points (two-sided exact sign-flip p=1.000). Given the realized sample and missing simulator receipts, this is inconclusive.
+3. **Crossover effect.** The paired validation difference (crossover minus mutation) on 2 complete pairs was +0.00 percentage points (two-sided exact sign-flip p=1.000). Given the realized sample and missing simulator receipts, this is inconclusive.
 
-4. **Mutation setting.** See the tuning checkpoints and plot. The final configuration uses the prechosen sigma 0.20. Generalization evidence is needed to choose an empirical optimum.
+4. **Mutation setting.** The pilot receipts by sigma are 0.10 (2 saved generations, 37.50% mean training removal and 0.00% validation removal in the last generation) · 0.20 (1 saved generations, 12.50% mean training removal and 0.00% validation removal in the last generation). The final configuration uses the prechosen sigma 0.20. The pilots provide no empirical optimum for unseen multi-bucket layouts.
 
-5. **Generalization.** There were 0 full held-out clearances across 0 valid trials. The table above reports the observed removal percentage, sample standard deviation and coverage separately for each frozen controller.
+5. **Generalization.** There were 0 full held-out clearances across 19 valid trials on 10 unseen layouts. The table above reports the observed removal percentage, sample standard deviation and coverage separately for each frozen controller.
 
 6. **Emergent behaviour.** In the fixed replay the robot drove toward the bucket, then pushed it through the east opening in 6.048 s of graphical replay. Close wheel speeds averaged 2.987/2.968 rad/s and central camera response was 1.0 at all 32 clean sampled observations. An evolved training individual pushed one of seven buckets through the north opening at 7.248 s and left the arena at 8.064 s. The two graphical receipts document these outcomes.
 
 7. **Light.** Both clean light channels were zero at all 32 samples in the fixed successful replay. That episode cannot establish use of the light. The light sensor was independently verified during Phase B. A controlled light intervention would be needed to infer causal use.
 
-8. **T-wall.** The two documented bucket pushes occurred outside the T-wall area. Their trajectories do not establish obstacle avoidance or a successful maneuver around the T-wall. The distance plots show the geometry-aware scoring field used to measure blocked progress.
+8. **T-wall.** The two documented bucket pushes occurred outside the T-wall area. Their trajectories do not establish obstacle avoidance or a successful maneuver around the T-wall. At (0, 0.15) m below its bar, Euclidean and Manhattan distances to a feasible exit are 0.850 m, and the clearance-aware grid gives 1.031 m. Moving (0.18, 0.15) to (0.19, 0.20) m reduces Euclidean distance from 0.822 to 0.805 m while raising the grid estimate from 0.851 to 0.882 m. See the [distance fields](figures/distance-metrics.pdf).
 
-9. **Failure modes.** Full-layout training recorded 43 time-limit stops and 17 boundary exits across 60 valid episodes. Timeout and wall/jamb contact can co-occur. The contact metric counts contact episodes and does not identify which object was hit.
+9. **Failure modes.** Full-layout training recorded 138 time-limit stops and 18 boundary exits across 156 valid episodes. Timeout and wall/jamb contact can co-occur. The contact metric counts contact episodes and does not identify which object was hit. The graphical wall replay had 93 contact events, 0/7 buckets removed and termination 'timeout' after 60.000 s. [Wall-contact trajectory and replay](scenarios/README.md#full-layout-wall-contact-failure).
 
 10. **Limits.** Sparse safe collections and the gap between the fixed and random tasks restrict the conclusions. The controller has 13 instantaneous sensor features and no recurrent state. Whether memory would improve these observed failures remains untested.
 
-11. **Evidence-supported follow-up.** The north-exit replay maintained forward motion through the opening after a collection. Test safe recovery from a gap as a targeted curriculum step before adding architecture complexity. More paired evolution seeds and independent noisy validation layouts would narrow uncertainty. These are hypotheses for future experiments.
+11. **Evidence-supported follow-up.** The north-exit replay maintained forward motion through the opening after a collection. Test safe gap recovery and recovery from persistent turning in the training curriculum. More paired evolution seeds and independent noisy validation layouts would narrow uncertainty. These are hypotheses for future experiments.
 
 ## Evidence index
 
 - [Final configuration](deadline-config.json), [study plan](final/study-plan.json), [study logs and checkpoints](final/).
 - [Episode metrics CSV](figures/episode-summary.csv), [generation metrics](figures/generations.csv), [best fitness](figures/fitness-best.pdf), [mean fitness](figures/fitness-mean.pdf), [distance metrics](figures/distance-metrics.pdf), [compute](figures/compute.pdf).
 - [Held-out freeze and raw trajectories](held-out/) when available, [tuning checkpoints](tuning/), [photographic replay index](scenarios/README.md).
+- [Mutation pilot table](figures/mutation-tuning.csv) and [paired crossover effect](figures/paired-comparison.json).
 - The 1/2/4/6/8 persistent-worker benchmark measured 437/829/1254/1926/2539 episodes per hour. Eight workers reached 4.50 GiB aggregate peak sampled RSS. The 24 benchmark cases reproduced exactly across all five worker counts.
 - Task 7 documentation currently includes one replayed, fully successful evolved curriculum scenario. The partial full-layout replay is recorded as a boundary violation. The scenario index identifies the test distribution status for each replay.

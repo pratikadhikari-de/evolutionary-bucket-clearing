@@ -148,11 +148,12 @@ python scripts/build_submission.py --stage /tmp/assignment-source \
 ```
 
 Regenerate the submitted plots and tables from raw data without Webots.
-Append `--test results/held-out` if held-out metrics are present.
+Use `--test` when the selected directory contains a held-out metrics index.
 
 ```sh
 python scripts/plots.py --study results/final --tuning results/tuning \
-  --benchmark results/phase-e/benchmark --output /tmp/assignment-figures
+  --test results/held-out --benchmark results/phase-e/benchmark \
+  --output /tmp/assignment-figures
 python scripts/summarize.py --results results --output /tmp/assignment-summary.md
 ```
 

@@ -19,6 +19,16 @@ episode scores −1 even when it removed two buckets. Explain why direct distanc
 can shrink while the shortest route around the T grows, and why a bucket
 returning to its start earns zero progress.
 
+## Diagnose repeated turning
+
+Forward speed is proportional to the sum of the signed wheel velocities.
+Yaw rate is proportional to their difference. Near-equal commands with
+opposite signs therefore turn the body while translating very little. Use the
+wheel traces and robot positions together. Opposite commands alone also occur
+on useful turns. A policy that turns for most of a layout and never changes a
+bucket's position earns zero removal and zero displacement credit. It can
+still rank above a policy that exits and receives −1.
+
 ## Student review checkpoints
 
 - Explain each of the 13 inputs and identify where robot and bucket coordinates

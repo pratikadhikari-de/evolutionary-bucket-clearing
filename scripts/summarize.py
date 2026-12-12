@@ -3,7 +3,9 @@
 import argparse
 from collections import Counter
 import csv
+import gzip
 import json
+from math import dist, hypot
 from pathlib import Path
 from statistics import mean, stdev
 
@@ -64,7 +66,51 @@ def write_episode_table(results, runs, held_out):
             writer.writerow({**episode, **episode["request"]})
 
 
-def report(results, held_out, frozen, runs):
+def describe_tuning(results):
+    """Describe pilot coverage and observed final pilot checkpoints for each sigma."""
+    pilots = []
+    for folder in sorted((results / "tuning").glob("sigma-*")):
+        generations = checkpoints(folder)
+        if not generations:
+            continue
+        last = generations[-1]
+        population = 100 * last["stats"]["population_removal"]
+        validation = last["stats"]["validation_removal"]
+        val_text = f"{100 * validation:.2f}%" if validation is not None else "incomplete panel"
+        pilots.append(f"{folder.name.removeprefix('sigma-')} ({len(generations)} saved generations, "
+                      f"{population:.2f}% mean training removal and {val_text} validation removal "
+                      "in the last generation)")
+    return " · ".join(pilots) if pilots else "no saved pilot checkpoints"
+
+
+def held_out_motion(results, held_out):
+    """Measure turning commands and footprint travel from sampled episode trajectories."""
+    rows = []
+    for episode in measurements(held_out):
+        relative = episode["trajectory_file"]
+        with gzip.open(results / "held-out" / relative, "rt", encoding="utf-8") as handle:
+            samples = json.load(handle)["trajectory"]
+        xy = [sample["robot_xy"] for sample in samples]
+        wheels = [sample["wheels"] for sample in samples if "wheels" in sample]
+        x, y = zip(*xy, strict=True)
+        rows.append({"variant": episode["variant"], "run": episode["run"],
+                     "environment_seed": episode["request"]["environment_seed"],
+                     "noise_seed": episode["request"]["noise_seed"],
+                     "samples": len(wheels), "opposite_wheels_fraction":
+                     sum(left * right < 0 for left, right in wheels) / len(wheels),
+                     "position_bounds_diagonal_m": hypot(max(x) - min(x), max(y) - min(y)),
+                     "sampled_path_m": sum(dist(a, b) for a, b in zip(xy, xy[1:])),
+                     "net_displacement_m": dist(xy[0], xy[-1]),
+                     "removed_buckets": episode["removed_buckets"], "termination": episode["termination"]})
+    if rows:
+        with (results / "figures/held-out-motion.csv").open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+    return rows
+
+
+def report(results, held_out, frozen, runs, motion):
     """Describe available cohort coverage and answer the eleven analysis questions."""
     training = [row for _, generations, _ in runs for g in generations for row in g["episodes"]]
     validation = [row for _, generations, _ in runs for g in generations for row in g["validation"]]
@@ -74,6 +120,7 @@ def report(results, held_out, frozen, runs):
                          if complete and job["variant"] == v} for v in VARIANTS}
     paired_seeds = sorted(complete_seeds["mutation"] & complete_seeds["crossover"])
     comparison = read(results / "figures/paired-comparison.json", {})
+    wall_replay = read(results / "scenarios/wall-timeout/replay.json")
     test_good = measurements(held_out)
     wall = sum(g["wall_seconds"] + g["startup_seconds"] for _, gs, _ in runs for g in gs)
     simulation = sum(row["elapsed_simulated_seconds"] for row in measurements(training + validation))
@@ -129,7 +176,21 @@ def report(results, held_out, frozen, runs):
                 lines.append(f"| {variant} | {stats(primary[variant])} |")
         lines += ["", f"Recorded held-out infrastructure errors: {len(held_out) - len(test_good)}. "
                   "Simulator termination on the time limit is a measured incomplete episode. "
-                  "Infrastructure errors carry no performance score."]
+                  "Infrastructure errors carry no performance score.", "",
+                  "[Removal distribution](figures/held-out-removal.pdf) · "
+                  "[Episode duration](figures/held-out-times.pdf) · "
+                  "[Boundary exits and contacts](figures/held-out-safety.pdf).", ""]
+        for variant in VARIANTS:
+            samples = [row for row in motion if row["variant"] == variant]
+            if samples:
+                compact = sum(row["opposite_wheels_fraction"] >= 0.8
+                              and row["position_bounds_diagonal_m"] <= 0.15 for row in samples)
+                lines.append(f"- {variant}: {compact}/{len(samples)} episodes met the descriptive "
+                             "turning-in-place criterion, with opposite wheel commands in at least 80% "
+                             "of samples and a position bounding-box diagonal of at most 0.15 m. "
+                             f"Mean opposite-command fraction was "
+                             f"{100 * mean(row['opposite_wheels_fraction'] for row in samples):.1f}%. "
+                             "[Motion measurements](figures/held-out-motion.csv).")
     else:
         lines.append("No held-out physical measurements were available when this summary was built.")
     full_train = [row for row in measurements(training) if row["request"]["mode"] == "full"]
@@ -157,10 +218,13 @@ def report(results, held_out, frozen, runs):
          if comparison.get("seeds") == paired_seeds and paired_seeds else
          "3. **Crossover effect.** The comparison remains inconclusive. A paired effect estimate needs "
          "complete validation selections in both configurations for the same seeds."), "",
-        "4. **Mutation setting.** See the tuning checkpoints and plot. The final configuration uses "
-        "the prechosen sigma 0.20. Generalization evidence is needed to choose an empirical optimum.", "",
+        f"4. **Mutation setting.** The pilot receipts by sigma are {describe_tuning(results)}. "
+        "The final configuration uses the prechosen sigma 0.20. "
+        "The pilots provide no empirical optimum for unseen multi-bucket layouts.", "",
         f"5. **Generalization.** There were {complete_test} full held-out clearances across "
-        f"{len(test_good)} valid trials. The table above reports the observed removal percentage, "
+        f"{len(test_good)} valid trials on "
+        f"{len({row['request']['environment_seed'] for row in test_good})} unseen layouts. "
+        "The table above reports the observed removal percentage, "
         "sample standard deviation and coverage separately for each frozen controller.", "",
         "6. **Emergent behaviour.** In the fixed replay the robot drove toward the bucket, then pushed "
         "it through the east opening in 6.048 s of graphical replay. Close wheel speeds averaged "
@@ -172,18 +236,26 @@ def report(results, held_out, frozen, runs):
         "verified during Phase B. A controlled light intervention would be needed to infer causal use.", "",
         "8. **T-wall.** The two documented bucket pushes occurred outside the T-wall area. Their "
         "trajectories do not establish obstacle avoidance or a successful maneuver around the T-wall. "
-        "The distance plots show the geometry-aware scoring field used to measure blocked progress.", "",
+        "At (0, 0.15) m below its bar, Euclidean and Manhattan distances to a feasible exit are "
+        "0.850 m, and the clearance-aware grid gives 1.031 m. Moving (0.18, 0.15) to (0.19, 0.20) m "
+        "reduces Euclidean distance from 0.822 to 0.805 m while raising the grid estimate from "
+        "0.851 to 0.882 m. See the [distance fields](figures/distance-metrics.pdf).", "",
         f"9. **Failure modes.** Full-layout training recorded "
         f"{sum(row['termination'] == 'timeout' for row in full_train)} time-limit stops and "
         f"{sum(row['termination'] == 'boundary' for row in full_train)} boundary exits across "
         f"{len(full_train)} valid episodes. Timeout and wall/jamb contact can co-occur. The contact "
-        "metric counts contact episodes and does not identify which object was hit.", "",
+        "metric counts contact episodes and does not identify which object was hit. "
+        + (f"The graphical wall replay had {wall_replay['collisions']} contact events, "
+           f"{wall_replay['removed_buckets']}/{wall_replay['initial_buckets']} buckets removed and "
+           f"termination '{wall_replay['termination']}' after {wall_replay['elapsed_simulated_seconds']:.3f} s. "
+           "[Wall-contact trajectory and replay](scenarios/README.md#full-layout-wall-contact-failure)."
+           if wall_replay else ""), "",
         "10. **Limits.** Sparse safe collections and the gap between the fixed and random tasks restrict "
         "the conclusions. The controller has 13 instantaneous sensor features and no recurrent state. "
         "Whether memory would improve these observed failures remains untested.", "",
         "11. **Evidence-supported follow-up.** The north-exit replay maintained forward motion through "
-        "the opening after a collection. Test safe recovery from a gap as a targeted curriculum step "
-        "before adding architecture complexity. More paired evolution seeds and independent noisy "
+        "the opening after a collection. Test safe gap recovery and recovery from persistent "
+        "turning in the training curriculum. More paired evolution seeds and independent noisy "
         "validation layouts would narrow uncertainty. These are hypotheses for future experiments.", "",
         "## Evidence index", "",
         "- [Final configuration](deadline-config.json), [study plan](final/study-plan.json), "
@@ -193,6 +265,8 @@ def report(results, held_out, frozen, runs):
         "[distance metrics](figures/distance-metrics.pdf), [compute](figures/compute.pdf).",
         "- [Held-out freeze and raw trajectories](held-out/) when available, "
         "[tuning checkpoints](tuning/), [photographic replay index](scenarios/README.md).",
+        "- [Mutation pilot table](figures/mutation-tuning.csv) and "
+        "[paired crossover effect](figures/paired-comparison.json).",
         "- The 1/2/4/6/8 persistent-worker benchmark measured 437/829/1254/1926/2539 "
         "episodes per hour. Eight workers reached 4.50 GiB aggregate peak sampled RSS. "
         "The 24 benchmark cases reproduced exactly across all five worker counts.",
@@ -219,7 +293,8 @@ def main():
     frozen = read(args.results / "held-out/frozen.json")
     write_episode_table(args.results, runs, held_out)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(report(args.results, held_out, frozen, runs), encoding="utf-8")
+    args.output.write_text(report(args.results, held_out, frozen, runs,
+                                  held_out_motion(args.results, held_out)), encoding="utf-8")
 
 
 if __name__ == "__main__":

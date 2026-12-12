@@ -1,0 +1,22 @@
+Start mutation-11
+Traceback (most recent call last):
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/study.py", line 87, in <module>
+    write_json(output / "failures.json", failures)
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/study.py", line 81, in main
+    command.append("--resume")
+  File "/usr/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/media/pratik/ssd_linux/evolutionary-bucket-clearing/.venv/bin/python', '/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py', '--output', '/media/pratik/ssd_linux/evolutionary-bucket-clearing/results/final/mutation-11', '--config', '/media/pratik/ssd_linux/evolutionary-bucket-clearing/results/final/config.json', '--seed', '11', '--variant', 'mutation', '--workers', '8']' returned non-zero exit status 1.
+Start mutation-11
+Failed mutation-11; checkpoint and log retained
+Start crossover-11
+Failed crossover-11; checkpoint and log retained
+Start mutation-23
+Finished mutation-23
+Start crossover-23
+Finished crossover-23
+Start mutation-37
+Finished mutation-37
+Start crossover-37
+Finished crossover-37
+Start mutation-51

@@ -255,6 +255,34 @@ python scripts/plots.py --replay results/scenarios/wall-timeout/replay.json \
   --output results/scenarios/wall-timeout/figures
 ```
 
+## Held-out evaluation · PASS for measurement coverage
+
+The deadline study stopped after five completed runs, three mutation-only
+and two crossover-plus-mutation. Seeds 23 and 37 are the two matched pairs.
+Mutation seed 51 finished while the validation selection was already frozen.
+The run checkpoints contain 314 valid training episodes, 99 valid
+validation episodes and seven missing measurements. The 20 saved generation
+checkpoints account for 20.37 elapsed minutes and 366.50 minutes of
+simulated time. The stopped runs and simulator retries remain in the logs.
+
+The held-out set contained ten unseen layouts. The frozen selection
+returned 10 valid mutation trials and nine valid crossover trials.
+All 19 ended at the 60-second limit with zero collections and zero
+boundary exits. The remaining crossover request was a simulator error.
+Eight mutation trials and six crossover trials met the recorded compact
+turning criterion. Both final configurations had zero mean validation
+removal on the two matched seeds. The crossover effect is inconclusive.
+The [experiment summary](../results/FINAL_EXPERIMENT_SUMMARY.md),
+[motion table](../results/figures/held-out-motion.csv) and
+[compressed traces](../results/held-out/episodes/) carry the measurements.
+
+```sh
+python scripts/held_out.py --study results/final --output results/held-out --workers 8
+python scripts/plots.py --study results/final --tuning results/tuning \
+  --benchmark results/phase-e/benchmark --test results/held-out --output results/figures
+python scripts/summarize.py --results results --output results/FINAL_EXPERIMENT_SUMMARY.md
+```
+
 ## Task-sheet traceability
 
 | Requirement | Status | Evidence or open work |
@@ -267,11 +295,11 @@ python scripts/plots.py --replay results/scenarios/wall-timeout/replay.json \
 | 60-second limit, early clearance, robot remains inside | PASS | Randomized timeouts, fixed clearance and boundary guard |
 | Task 1 · ANN architecture, genotype size/range, mapping figure, memory discussion | PASS | Saved ANN physically verified, network diagram and hand calculation |
 | Task 2 · Normalized fitness, partial completion, aggregation, at least two exploit checks | PASS | Episode and cross-layout tests with distance comparison figure |
-| Task 3 · Parent and survivor selection, pressure, crossover comparison and competing conventions | PARTIAL | Operators tested, matched comparison pending |
+| Task 3 · Parent and survivor selection, pressure, crossover comparison and competing conventions | PARTIAL | Operators tested, paired comparison from two seeds |
 | Task 4 · Mutation math and exploration trade-offs | PARTIAL | Gaussian operator tested, sigma pilots pending |
 | Task 5 · Full EA, pseudocode, diagram, parameter evidence and compute cost | PARTIAL | First physical evolutionary pilot, checkpoint and plots |
-| Task 6 · Five independent runs per final configuration, average best/mean curves with spread | PARTIAL | Deadline study in progress |
-| Task 6 · At least five unseen layouts, removal and completion-time distributions, observation-based behaviour analysis | NOT STARTED | Lock selected controllers before held-out evaluation |
+| Task 6 · Five independent runs per final configuration, average best/mean curves with spread | PARTIAL | Three mutation runs and two crossover runs, with two matched seeds |
+| Task 6 · At least five unseen layouts, removal and completion-time distributions, observation-based behaviour analysis | PASS | Nineteen valid evaluations across ten layouts, one simulator error, all valid episodes timed out |
 | Task 7 · Three genuine, diverse successes, replay and position in the test distribution | PARTIAL | One fixed training success reproduced in GUI |
 | Modular code, function docstrings, central configuration and install guide | PARTIAL | Portable setup documented, core modules pending |
 | One-command seeded experiments, saved genomes, metrics, plots, GUI/headless replay | PARTIAL | Baseline commands and receipts available |
