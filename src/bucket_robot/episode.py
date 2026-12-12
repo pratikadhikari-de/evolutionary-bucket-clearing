@@ -75,6 +75,7 @@ class EpisodeRunner:
         termination = "timeout"
         sensor_seconds = 0.0
         policy_seconds = 0.0
+        self.devices.camera_seconds = 0.0
         n_ticks = round(self.cfg["episode_seconds"] * 1000) // self.control_ms
 
         for tick in range(n_ticks):
@@ -129,5 +130,6 @@ class EpisodeRunner:
             "trajectory": trajectory,
             "episode_wall_seconds": perf_counter() - started,
             "sensor_seconds": sensor_seconds,
+            "camera_seconds": self.devices.camera_seconds,
             "policy_seconds": policy_seconds,
         }

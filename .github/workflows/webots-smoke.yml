@@ -9,10 +9,18 @@ on:
       - "configs/**"
       - "protos/**"
       - "scripts/fetch_webots_robot.py"
+      - "scripts/train.py"
+      - "scripts/evaluate.py"
+      - "scripts/plots.py"
+      - "scripts/build_report.sh"
+      - "scripts/study.py"
+      - "scripts/held_out.py"
       - "src/**"
       - "tests/**"
       - "requirements.txt"
       - "worlds/bucket_push_smoke.wbt"
+      - "docs/submission/assignment-report.tex"
+      - "results/**/distance-metrics.pdf"
   workflow_dispatch:
 
 permissions:
@@ -56,9 +64,40 @@ jobs:
             test "$status" -eq 0
             grep -q '^BUCKET_SMOKE PASS ' "$BUCKET_SMOKE_RECEIPT"
           done
-      - name: Check seeded arena, camera, light and physical reset
+      - name: Check seeded arena, ANN, fitness, operators and physical reset
         env:
           PYTHONPATH: src
           TEST_WEBOTS: "1"
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: python -m unittest discover -s tests -v
+      - name: Run and resume a short physical evolution
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          command=(python scripts/train.py --output "$RUNNER_TEMP/short-run" --seed 11
+                   --variant crossover --population 4 --episodes 1 --validation-mode fixed
+                   --curriculum fixed:2)
+          "${command[@]}" --stop-after 1
+          "${command[@]}" --resume
+          test -s "$RUNNER_TEMP/short-run/generations/001.json"
+          python scripts/evaluate.py --mode fixed --seeds 123 --noise-seed 456 \
+            --genome "$RUNNER_TEMP/short-run/best-genome.json" --trace --output "$RUNNER_TEMP/short-replay.jsonl"
+      - name: Regenerate figures from the short run
+        run: |
+          python scripts/plots.py --run "$RUNNER_TEMP/short-run" --replay "$RUNNER_TEMP/short-replay.jsonl" \
+            --output "$RUNNER_TEMP/short-plots"
+          test -s "$RUNNER_TEMP/short-plots/fitness-best.pdf"
+          test -s "$RUNNER_TEMP/short-plots/trajectory-short-replay.pdf"
+
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install report build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends latexmk texlive-latex-extra texlive-pictures texlive-publishers
+      - name: Compile the public IEEEtran report
+        run: bash scripts/build_report.sh --public

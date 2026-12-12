@@ -1,0 +1,33 @@
+test_default_genome_and_sensor_order (test_ann.ANNTest)
+Check the default layout, including left and right wheel rows. ... ok
+test_round_trip_and_bounds (test_ann.ANNTest)
+Reproduce inference from a saved genome and reject invalid inputs. ... ok
+test_reproduction_and_checkpoint_rng (test_evolution.EvolutionTest)
+Check deterministic initialization, arithmetic mixing and bounded mutation. ... ok
+test_safety_and_genuine_collection_dominate (test_evolution.EvolutionTest)
+Check exact mixed-size ordering and worst possible shaping. ... ok
+test_training_schedules_are_paired_and_disjoint (test_evolution.EvolutionTest)
+Topology of seeds is fixed in advance across both final variants. ... ok
+test_detour_around_t (test_fitness.FitnessTest)
+Require a longer path just below the T than direct near-gap metrics. ... ok
+test_direct_progress_into_blocked_route (test_fitness.FitnessTest)
+Reject a shorter sightline when the collision-free route grew. ... ok
+test_net_progress_exploits (test_fitness.FitnessTest)
+Ignore spin, wall travel and bucket motion that returns to the start. ... ok
+test_removal_normalization_and_unique_credit (test_fitness.FitnessTest)
+Credit distinct removals, exclude their progress, and penalize exits. ... ok
+test_camera_preserves_left_center_right_order (test_simulation.SimulationTest)
+Check isolated orange patches and reject bright neutral and red pixels. ... ok
+test_crossing_uses_bucket_clearance_at_boundary (test_simulation.SimulationTest)
+Check each gap, clipping at the crossing point and rejecting recrossing inward. ... ok
+test_lookup_calibration_is_preserved (test_simulation.SimulationTest)
+Remove sensor lookup noise while retaining measured scale points. ... ok
+test_seeded_layouts_have_clearance (test_simulation.SimulationTest)
+Exercise bucket counts, geometry, and bounded sampling across seeds. ... ok
+test_physical_reset_and_sensors (test_webots.WebotsTest)
+Repeat a noisy push around a randomized episode in the same worker. ... skipped 'Set TEST_WEBOTS=1 to run Webots'
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.098s
+
+OK (skipped=1)

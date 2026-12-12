@@ -1,5 +1,7 @@
 """Convert onboard Webots devices to a stable, bounded observation vector."""
 
+from time import perf_counter
+
 import numpy as np
 
 
@@ -27,6 +29,7 @@ class Devices:
         self.lights = [robot.getDevice(name) for name in cfg["light_names"]]
         self.camera = robot.getDevice("camera")
         self.camera_size = self.camera.getWidth(), self.camera.getHeight()
+        self.camera_seconds = 0.0
         if len(self.proximity) != 8 or len(self.lights) != 2 or self.camera_size[0] < 3:
             raise ValueError("The controller requires eight IR sensors, two lights and three camera tiles")
         for device in [*self.proximity, *self.lights, self.camera]:
@@ -49,7 +52,9 @@ class Devices:
         ir_span = self.cfg["proximity_full_scale"] - ir_min
         proximity = [(sensor.getValue() - ir_min) / ir_span for sensor in self.proximity]
         light = [1 - sensor.getValue() / self.cfg["light_full_scale"] for sensor in self.lights]
+        camera_start = perf_counter()
         camera = orange_features(self.camera.getImage(), *self.camera_size, self.cfg)
+        self.camera_seconds += perf_counter() - camera_start
         clean = np.clip([*proximity, *light, *camera], 0, 1)
         measured = np.clip(clean + rng.normal(0, self.observation_sd), 0, 1) if noise else clean
         return clean, measured

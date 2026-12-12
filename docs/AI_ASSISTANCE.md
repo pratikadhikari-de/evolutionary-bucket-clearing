@@ -9,6 +9,7 @@ Every team member must be able to explain AI-generated code and its rationale.
 | Phase A | Codex audited the host and upstream assets, prepared a portable Webots install, wrote the sample-asset helper, adjusted the viewport, added smoke image export, and recorded physical results and reproduction commands. | Pending |
 | Phase B | Codex helped design and implement the generated world, layout sampling, sensors, Supervisor resets, worker interface, tests and CI. | Pending |
 | Phases C–D | Codex implemented the feedforward network, genome persistence, distance field, episode score and regression tests, then ran a constructed-genome Webots diagnostic. | Pending |
+| Phase E | Codex implemented evolutionary operators, seed scheduling, isolated persistent evaluation, checkpoints, experiment and plot commands, tests and CI. Codex ran the initial physical pilot and incorporated measured results and methods into the IEEEtran report. | Pending |
 | Independent report foundation | A separate ChatGPT session prepared the report structure, requirements map, evidence handoff and review workflow in `docs/submission/`. | Pending |
 
 Review checkpoints for the core implementation will cover the forward pass and

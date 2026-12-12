@@ -111,9 +111,10 @@ were constructed to verify the interface and carry no evolutionary provenance.
 The host computes removal fraction and net obstacle-aware progress. Tests
 cover stationary, spin, wall travel, repeated motion with zero net displacement,
 negative obstacle-aware progress despite improved direct distance, removal
-deduplication and a boundary override even with complete removal. Distance
-comparison figures and the cross-layout selection order accompany subsequent
-experiments. See [rationale](DESIGN_DECISIONS.md) and [Q&A](QA_PREPARATION.md).
+deduplication and a boundary override even with complete removal. The physical
+regression suite passed 11 tests in 13.535 s. A separate mixed-count test guards
+cross-layout ordering. See [distance comparisons](../results/phase-e/pilot-figures/distance-metrics.pdf),
+[rationale](DESIGN_DECISIONS.md) and [Q&A](QA_PREPARATION.md).
 
 ```sh
 .venv/bin/python scripts/evaluate.py --mode fixed --genome results/phase-cd/diagnostic-genome.json --seeds 42 --trace --output results/phase-cd/diagnostic.jsonl
@@ -121,6 +122,30 @@ PYTHONPATH=src TEST_WEBOTS=1 .venv/bin/python -m unittest discover -s tests -v
 ```
 
 [Diagnostic genome, physical trace and tests](../results/phase-cd/).
+
+## Phase E · PARTIAL
+
+The evolutionary loop now evaluates common seeded layouts using persistent,
+isolated Webots workers. Tournament selection keeps one reevaluated elite.
+Gaussian mutation runs after optional arithmetic crossover. Only a generation's
+training winner enters full-layout validation. Atomic generation checkpoints
+contain episode metrics, population, RNG state and the next generation.
+
+The first physical pilot evaluated 32 fixed training episodes and 10 full
+validation episodes with two workers. Generation wall times were 142.44 s and
+71.10 s. Best training fitness increased from 0.0022 to 0.0549, with zero
+collection in both generations. The pilot started from an uncommitted source
+snapshot as recorded in its manifest. This checks execution and partial
+progress. The randomized continuation, tuning and matched final runs remain.
+
+```sh
+.venv/bin/python scripts/train.py --output results/phase-e/curriculum --seed 11 --population 8 --episodes 2 --workers 2 --curriculum fixed:2 single:2 full:2 --stop-after 2
+.venv/bin/python scripts/plots.py --output results/phase-e/pilot-figures --run results/phase-e/curriculum --replay results/phase-cd/diagnostic.jsonl
+```
+
+[Pilot checkpoints and figures](../results/phase-e/) ·
+[Independent Phase B review](submission/REVIEW_PHASE_B.md) ·
+[Phase C/D CI](https://github.com/pratikadhikari-de/evolutionary-bucket-clearing/actions/runs/49026621370)
 
 ## Task-sheet traceability
 
@@ -132,11 +157,11 @@ PYTHONPATH=src TEST_WEBOTS=1 .venv/bin/python -m unittest discover -s tests -v
 | 3–7 randomly placed 0.05 m buckets and repeatable environments | PASS | Placement sweep and full-worker repeats |
 | Eight IR, two front lights, bucket sensor; noisy sensors and motors | PASS | Camera ordering, front-light contrast and noisy paired reset |
 | 60-second limit, early clearance, robot remains inside | PASS | Randomized timeouts, fixed clearance and boundary guard |
-| Task 1 · ANN architecture, genotype size/range, mapping figure, memory discussion | PARTIAL | Saved ANN physically verified, figure pending |
-| Task 2 · Normalized fitness, partial completion, aggregation, at least two exploit checks | PARTIAL | Episode-level exploits tested, cross-layout ordering and comparison figures pending |
-| Task 3 · Parent and survivor selection, pressure, crossover comparison and competing conventions | NOT STARTED | Implement and compare matched runs |
-| Task 4 · Mutation math and exploration trade-offs | NOT STARTED | Implement Gaussian mutation and run pilots |
-| Task 5 · Full EA, pseudocode, diagram, parameter evidence and compute cost | NOT STARTED | Implement seeded curriculum and resumable training |
+| Task 1 · ANN architecture, genotype size/range, mapping figure, memory discussion | PASS | Saved ANN physically verified, IEEEtran diagram and hand calculation |
+| Task 2 · Normalized fitness, partial completion, aggregation, at least two exploit checks | PASS | Episode and cross-layout tests with distance comparison figure |
+| Task 3 · Parent and survivor selection, pressure, crossover comparison and competing conventions | PARTIAL | Operators tested, matched comparison pending |
+| Task 4 · Mutation math and exploration trade-offs | PARTIAL | Gaussian operator tested, sigma pilots pending |
+| Task 5 · Full EA, pseudocode, diagram, parameter evidence and compute cost | PARTIAL | First physical evolutionary pilot, checkpoint and plots |
 | Task 6 · Five independent runs per final configuration, average best/mean curves with spread | NOT STARTED | Run paired experiments and keep all results |
 | Task 6 · At least five unseen layouts, removal and completion-time distributions, observation-based behaviour analysis | NOT STARTED | Lock selected controllers before held-out evaluation |
 | Task 7 · Three genuine, diverse successes, replay and position in the test distribution | NOT STARTED | Identify from actual evolved-controller logs |

@@ -18,6 +18,7 @@ __pycache__/
 /.venv/
 /.serena/
 /worlds/assignment-generated-*.wbt
+/results/**/run.lock
 
 # University-authorized student-use asset and local branded PDF.
 /docs/submission/hbrs-logo.jpg

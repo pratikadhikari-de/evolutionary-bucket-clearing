@@ -56,5 +56,27 @@
     "progress_weight": 0.07,
     "epsilon_m": 0.000001,
     "boundary_override": -1
+  },
+  "evolution": {
+    "population": 16,
+    "episodes_per_genome": 2,
+    "tournament_size": 3,
+    "elites": 1,
+    "mutation_probability": 0.05,
+    "mutation_sigma": 0.20,
+    "crossover_probability": 0.50,
+    "curriculum": [["fixed", 2], ["single", 3], ["full", 10]],
+    "evolution_seeds": [11, 23, 37, 51, 79],
+    "tuning": {
+      "seed": 131,
+      "sigmas": [0.10, 0.20, 0.40],
+      "population": 8,
+      "episodes_per_genome": 1,
+      "curriculum": [["fixed", 3], ["single", 2], ["full", 2]]
+    },
+    "validation_pairs": [[2000001, 2000101], [2000002, 2000102], [2000003, 2000103], [2000004, 2000104], [2000005, 2000105]],
+    "held_out_seed_base": 3000000,
+    "held_out_count": 20,
+    "held_out_eval_all_champions": true
   }
 }
