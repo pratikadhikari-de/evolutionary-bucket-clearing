@@ -142,15 +142,23 @@ def tuning_figures(path, output):
     if not (path / "summary.json").exists():
         runs = records(path.glob("sigma-*"))
         if runs:
-            fig, axis = plt.subplots(figsize=(6, 3.6), layout="constrained")
+            fig, (training, validation) = plt.subplots(1, 2, figsize=(7.6, 3.6), layout="constrained")
+            table = []
             for plan, generations, _ in runs:
                 sigma = plan["settings"]["mutation_sigma"]
-                axis.plot([g["index"] + 1 for g in generations],
-                          [100 * g["stats"]["selected_removal"] for g in generations],
-                          "o-", label=f"σ={sigma:.2f} · observed checkpoints")
-            axis.set(xlabel="Evaluated generation", ylabel="Training winner bucket removal [%]", ylim=(-4, 104))
-            axis.legend(frameon=False)
+                indices = [g["index"] + 1 for g in generations]
+                training.plot(indices, [100 * g["stats"]["population_removal"] for g in generations],
+                              "o-", label=f"σ={sigma:.2f}")
+                validation.plot(indices, [100 * g["stats"]["validation_removal"]
+                                          if g["stats"]["validation_removal"] is not None else np.nan
+                                          for g in generations], "o-")
+                table.extend({"sigma": sigma, "generation": g["index"] + 1, "mode": g["mode"], **g["stats"]}
+                             for g in generations)
+            for axis, title in [(training, "Training population"), (validation, "Validation winner")]:
+                axis.set(xlabel="Evaluated generation", ylabel="Mean buckets removed [%]", title=title)
+            training.legend(frameon=False)
             save(fig, output / "mutation-tuning-incomplete")
+            csv_file(output / "mutation-tuning.csv", table)
         return
     summary = load_config(path / "summary.json")
     tuning = [(row["manifest"]["plan"]["settings"]["mutation_sigma"], row["selection"]["validation"])
@@ -201,6 +209,21 @@ def test_figures(path, output):
     if incomplete.get_legend_handles_labels()[1]:
         incomplete.legend(frameon=False, loc="best")
     save(fig, output / "held-out-times")
+
+    fig, (outcomes, contacts) = plt.subplots(1, 2, figsize=(7.8, 3.6), layout="constrained")
+    x = np.arange(len(primary))
+    for offset, (reason, label) in enumerate([("complete", "Complete"), ("timeout", "Time limit"),
+                                              ("boundary", "Boundary")]):
+        counts = [sum(ep["termination"] == reason for ep in trials) for trials in primary.values()]
+        if reason == "complete":
+            counts = [sum(ep["complete"] for ep in trials) for trials in primary.values()]
+        outcomes.bar(x + (offset - 1) * 0.24, counts, width=0.24, label=label)
+    outcomes.set(xticks=x, xticklabels=labels, ylabel="Measured held-out episodes")
+    outcomes.legend(frameon=False, fontsize=8)
+    contacts.boxplot([[ep["collisions"] for ep in trials] for trials in primary.values()],
+                     tick_labels=labels, showmeans=True)
+    contacts.set_ylabel("Collision events per episode")
+    save(fig, output / "held-out-safety")
 
     fig, axis = plt.subplots(figsize=(6, 3.8), layout="constrained")
     for variant, (label, color) in VARIANTS.items():

@@ -143,17 +143,22 @@ and excludes the affected candidate from that generation's selection.
 ```sh
 BUCKET_WEBOTS_EPISODE_TIMEOUT=30 python scripts/study.py final --workers 8 \
   --config results/deadline-config.json --output /tmp/assignment-study --keep-going
-python scripts/build_submission.py --student --output /tmp/evolutionary-robotics-submission.zip
+python scripts/build_submission.py --stage /tmp/assignment-source \
+  --output /tmp/evolutionary-robotics-code-evidence.zip
 ```
 
-Open the generated PDF or PNG files from the plotting output directory.
-Build the unbranded report with `bash scripts/build_report.sh --public`.
-Place the unchanged student-use logo in `docs/submission/hbrs-logo.jpg` and
-use `--student` for the branded local copy. The build uses Tectonic when
-available, or latexmk with TeX Live, Latin Modern and TikZ.
+Regenerate the submitted plots and tables from raw data without Webots.
+Append `--test results/held-out` if held-out metrics are present.
 
-See the [development status](docs/DEVELOPMENT_STATUS.md) for measured results,
-evidence, and the task-sheet requirements.
+```sh
+python scripts/plots.py --study results/final --tuning results/tuning \
+  --benchmark results/phase-e/benchmark --output /tmp/assignment-figures
+python scripts/summarize.py --results results --output /tmp/assignment-summary.md
+```
+
+See the [experimental evidence index](results/FINAL_EXPERIMENT_SUMMARY.md)
+and [graphical replay instructions](results/scenarios/README.md).
+
 
 ## Upstream
 

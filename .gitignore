@@ -23,3 +23,4 @@ __pycache__/
 # University-authorized student-use asset and local branded PDF.
 /docs/submission/hbrs-logo.jpg
 /docs/submission/assignment-report-student.pdf
+/submission/

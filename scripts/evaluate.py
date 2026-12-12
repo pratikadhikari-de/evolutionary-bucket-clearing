@@ -26,6 +26,8 @@ def main():
     parser.add_argument("--gui", action="store_true")
     parser.add_argument("--pause", action="store_true")
     parser.add_argument("--image", type=Path)
+    parser.add_argument("--frame-times", nargs="+", type=float, default=[])
+    parser.add_argument("--frames-dir", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.pause and (not args.gui or len(args.seeds) != 1):
@@ -33,6 +35,18 @@ def main():
     if args.image and (not args.gui or len(args.seeds) != 1):
         parser.error("--image requires --gui and one seed")
     config = load_config(args.config)
+    if args.frame_times and (not args.gui or len(args.seeds) != 1 or not args.frames_dir):
+        parser.error("--frame-times requires --gui, one seed and --frames-dir")
+    if any(not 0 <= time <= config["simulation"]["episode_seconds"] for time in args.frame_times):
+        parser.error("Frame times must fall within the episode duration")
+    frames = {}
+    if args.frame_times:
+        args.frames_dir.mkdir(parents=True, exist_ok=True)
+        period = config["simulation"]["control_ms"] / 1000
+        for seconds in args.frame_times:
+            tick = round(seconds / period)
+            path = args.frames_dir.resolve() / f"frame-{tick:04}.jpg"
+            frames[str(tick)] = str(path)
     if args.genome and args.policy != "stop":
         parser.error("Use --genome or a named diagnostic --policy")
     policy = "ann" if args.genome else args.policy
@@ -47,6 +61,7 @@ def main():
                     "environment_seed": environment_seed, "noise_seed": args.noise_seed,
                     "noise": not args.no_noise, "trace": args.trace, "pause": args.pause,
                     "image": str(args.image.resolve()) if args.image else None,
+                    **({"frames": frames} if frames else {}),
                 })
                 result.update(score_episode(result, field, config["fitness"]))
                 output.write(json.dumps(result) + "\n")

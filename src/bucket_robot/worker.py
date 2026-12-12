@@ -31,6 +31,13 @@ def prepare_world(config_path):
     return world
 
 
+def available_port():
+    """Choose an unused local port outside Webots' small default port range."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
 class Worker:
     """A private local socket and process lifecycle for persistent evaluations."""
 
@@ -59,7 +66,7 @@ class Worker:
                    XDG_CONFIG_HOME=str(directory / "config"), XDG_CACHE_HOME=str(directory / "cache"),
                    OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", LP_NUM_THREADS="2")
         world = prepare_world(self.config_path)
-        command = [webots, "--batch", "--stdout", "--stderr",
+        command = [webots, "--batch", "--stdout", "--stderr", f"--port={available_port()}",
                    "--mode=realtime" if self.gui else "--mode=fast"]
         if not self.gui:
             command = ["xvfb-run", "-a", *command, "--no-rendering"]
@@ -114,12 +121,22 @@ class Worker:
                 try:
                     self.process.wait(timeout=3)
                 except subprocess.TimeoutExpired:
-                    os.killpg(self.process.pid, signal.SIGTERM)
+                    self.signal_group(signal.SIGTERM)
                     try:
                         self.process.wait(timeout=3)
                     except subprocess.TimeoutExpired:
-                        os.killpg(self.process.pid, signal.SIGKILL)
-                        self.process.wait()
+                        pass
+                finally:
+                    # The Xvfb wrapper can exit before a stuck Webots descendant.
+                    self.signal_group(signal.SIGKILL)
+                    self.process.wait()
         finally:
             if self.temp is not None:
                 self.temp.cleanup()
+
+    def signal_group(self, sig):
+        """Stop the private Webots and Xvfb group if any descendants remain."""
+        try:
+            os.killpg(self.process.pid, sig)
+        except ProcessLookupError:
+            pass

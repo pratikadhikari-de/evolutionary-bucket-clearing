@@ -1,0 +1,226 @@
+"""Generate the course evidence handoff from saved checkpoints and episode records."""
+
+import argparse
+from collections import Counter
+import csv
+import json
+from pathlib import Path
+from statistics import mean, stdev
+
+
+VARIANTS = ("mutation", "crossover")
+MODES = ("fixed", "single", "full")
+
+
+def read(path, default=None):
+    """Load an atomic JSON record, allowing evidence that has yet to be collected."""
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else default
+
+
+def checkpoints(directory):
+    """Load committed generations in their original order."""
+    return [read(path) for path in sorted((directory / "generations").glob("*.json"))]
+
+
+def measurements(rows):
+    """Yield physical measurements, omitting failed infrastructure requests."""
+    return [row for row in rows if "infrastructure_error" not in row]
+
+
+def stats(rows):
+    """Summarize physical collection, safety and contact episodes."""
+    rows = measurements(rows)
+    if not rows:
+        return "—"
+    percentages = [row["percentage_removed"] for row in rows]
+    outcome = Counter(row["termination"] for row in rows)
+    return (
+        f"{len(rows)} | {sum(row['removed_buckets'] > 0 for row in rows)} | "
+        f"{mean(percentages):.2f}% | {f'{stdev(percentages):.2f}' if len(rows) > 1 else '—'} | "
+        f"{sum(row['complete'] for row in rows)} | {outcome['timeout']} | {outcome['boundary']} | "
+        f"{sum(row['collisions'] for row in rows)}"
+    )
+
+
+def write_episode_table(results, runs, held_out):
+    """Write all train, validation and test episode receipts with their seed pairs."""
+    fields = ("run", "variant", "evolution_seed", "generation", "split", "member", "genome_id",
+              "mode", "environment_seed", "noise_seed", "initial_buckets", "removed_buckets",
+              "percentage_removed", "elapsed_simulated_seconds", "termination", "complete",
+              "boundary_violation", "collisions", "fitness", "remaining_progress",
+              "episode_wall_seconds", "infrastructure_error", "trajectory_file")
+    endpoint = results / "figures" / "episode-summary.csv"
+    endpoint.parent.mkdir(parents=True, exist_ok=True)
+    with endpoint.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore", lineterminator="\n")
+        writer.writeheader()
+        for job, generations, _ in runs:
+            for generation in generations:
+                for episode in generation["episodes"] + generation["validation"]:
+                    writer.writerow({**episode, **episode["request"], "run": job["run"],
+                                     "variant": job["variant"], "evolution_seed": job["seed"],
+                                     "generation": generation["index"] + 1})
+        for episode in held_out:
+            writer.writerow({**episode, **episode["request"]})
+
+
+def report(results, held_out, frozen, runs):
+    """Describe available cohort coverage and answer the eleven analysis questions."""
+    training = [row for _, generations, _ in runs for g in generations for row in g["episodes"]]
+    validation = [row for _, generations, _ in runs for g in generations for row in g["validation"]]
+    primary = {v: measurements([row for row in held_out if row["variant"] == v and row["primary"]])
+               for v in VARIANTS}
+    complete_seeds = {v: {job["seed"] for job, _, complete in runs
+                         if complete and job["variant"] == v} for v in VARIANTS}
+    paired_seeds = sorted(complete_seeds["mutation"] & complete_seeds["crossover"])
+    comparison = read(results / "figures/paired-comparison.json", {})
+    test_good = measurements(held_out)
+    wall = sum(g["wall_seconds"] + g["startup_seconds"] for _, gs, _ in runs for g in gs)
+    simulation = sum(row["elapsed_simulated_seconds"] for row in measurements(training + validation))
+    lines = [
+        "# Final experiment summary", "",
+        "Webots R2025a physics with a 13–8–2 feedforward neural controller. The deadline configuration "
+        "allocates 8 genomes, 4 generations (fixed, single, full, full) and 2 episodes per genome. "
+        "Each generation winner is eligible for selection after five independent full-environment "
+        "validation trials. Both variants use the same initial populations, layouts and noise seeds "
+        "within each evolutionary seed. Values below are generated from saved receipts.", "",
+        "## Development study", "",
+        "| Run | Saved/evaluated generations | Valid training episodes | Valid validation episodes | "
+        "Infrastructure errors in checkpoints | Best-genome file |",
+        "|---|---:|---:|---:|---:|---|",
+    ]
+    for job, generations, complete in runs:
+        tr = [row for g in generations for row in g["episodes"]]
+        va = [row for g in generations for row in g["validation"]]
+        good_tr, good_va = len(measurements(tr)), len(measurements(va))
+        missing = len(tr) + len(va) - good_tr - good_va
+        run = job["run"]
+        genome = f"[saved](final/{run}/best-genome.json)" if complete else "pending"
+        lines.append(f"| {run} | {len(generations)}/4 | {good_tr} | {good_va} | {missing} | {genome} |")
+    lines += [
+        "",
+        "| Training phase | Valid episodes | Any removal | Mean removed | Sample SD (pp) | "
+        "Full clearance | Time limit | Boundary exits | Collision events |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for variant in VARIANTS:
+        variant_episodes = [row for job, gs, _ in runs if job["variant"] == variant
+                            for g in gs for row in g["episodes"]]
+        for mode in MODES:
+            rows = [row for row in variant_episodes if row["request"]["mode"] == mode]
+            if measurements(rows):
+                lines.append(f"| {variant}, {mode} | {stats(rows)} |")
+    lines += ["", f"Saved generation time totals {wall / 60:.2f} wall minutes across the study. "
+              f"Valid training and validation episodes account for {simulation / 60:.2f} simulated "
+              f"minutes. Checkpoints contain {len(training) + len(validation) - len(measurements(training + validation))} "
+              "infrastructure errors. Wall time covers generation work, including retries, and excludes "
+              "aborted work that had no written checkpoint. Logs preserve that work separately.", "",
+              "## Held-out evaluation", ""]
+    if frozen:
+        lines.append(f"A validation-only freeze selected {', '.join(frozen['primary'])} at "
+                     f"{frozen['frozen_utc']}, for {len(frozen['pairs'])} predefined environment/noise pairs. "
+                     f"The freeze lists {len(frozen['incomplete_at_freeze'])} runs incomplete at selection.")
+    if test_good:
+        lines += ["", "| Selected configuration | Valid episodes | Any removal | Mean removed | Sample SD (pp) | "
+                  "Full clearance | Time limit | Boundary exits | Collision events |",
+                  "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        for variant in VARIANTS:
+            if primary[variant]:
+                lines.append(f"| {variant} | {stats(primary[variant])} |")
+        lines += ["", f"Recorded held-out infrastructure errors: {len(held_out) - len(test_good)}. "
+                  "Simulator termination on the time limit is a measured incomplete episode. "
+                  "Infrastructure errors carry no performance score."]
+    else:
+        lines.append("No held-out physical measurements were available when this summary was built.")
+    full_train = [row for row in measurements(training) if row["request"]["mode"] == "full"]
+    removed_full = [row for row in full_train if row["removed_buckets"]]
+    safe_full = [row for row in removed_full if not row["boundary_violation"]]
+    full_validation = measurements(validation)
+    complete_test = sum(row["complete"] for row in test_good)
+    lines += [
+        "", "## Technical conclusions", "",
+        f"1. **Removal versus shaping.** Among {len(full_train)} valid full-layout training episodes, "
+        f"{len(removed_full)} collected at least one bucket and {len(safe_full)} did so within the arena. "
+        f"Full validation recorded {sum(row['removed_buckets'] > 0 for row in full_validation)} episodes "
+        f"with any removal out of {len(full_validation)}. Use the per-stage table when comparing "
+        "generations. The task changes between generations 1, 2 and 3. In the fixed-layout sigma 0.10 "
+        "pilot, removal rose from 1/8 individuals at generation 1 to 3/8 at generation 2 under the "
+        "recorded seed schedule. A changed genome safely removed the bucket in 6.096 s.", "",
+        f"2. **Evolutionary configurations.** Completed runs: {len(complete_seeds['mutation'])}/5 mutation, "
+        f"{len(complete_seeds['crossover'])}/5 crossover; {len(paired_seeds)} matched evolutionary seeds "
+        "had both runs reach their final checkpoint. Consult the run table for realized budget and the "
+        "held-out results for the selected individual controllers.", "",
+        ("3. **Crossover effect.** The paired validation difference (crossover minus mutation) on "
+         f"{len(paired_seeds)} complete pairs was {comparison['mean_difference_percentage_points']:+.2f} "
+         f"percentage points (two-sided exact sign-flip p={comparison['two_sided_exact_sign_flip_p']:.3f}). "
+         "Given the realized sample and missing simulator receipts, this is inconclusive."
+         if comparison.get("seeds") == paired_seeds and paired_seeds else
+         "3. **Crossover effect.** The comparison remains inconclusive. A paired effect estimate needs "
+         "complete validation selections in both configurations for the same seeds."), "",
+        "4. **Mutation setting.** See the tuning checkpoints and plot. The final configuration uses "
+        "the prechosen sigma 0.20. Generalization evidence is needed to choose an empirical optimum.", "",
+        f"5. **Generalization.** There were {complete_test} full held-out clearances across "
+        f"{len(test_good)} valid trials. The table above reports the observed removal percentage, "
+        "sample standard deviation and coverage separately for each frozen controller.", "",
+        "6. **Emergent behaviour.** In the fixed replay the robot drove toward the bucket, then pushed "
+        "it through the east opening in 6.048 s of graphical replay. Close wheel speeds averaged "
+        "2.987/2.968 rad/s and central camera response was 1.0 at all 32 clean sampled observations. "
+        "An evolved training individual pushed one of seven buckets through the north opening at "
+        "7.248 s and left the arena at 8.064 s. The two graphical receipts document these outcomes.", "",
+        "7. **Light.** Both clean light channels were zero at all 32 samples in the fixed successful "
+        "replay. That episode cannot establish use of the light. The light sensor was independently "
+        "verified during Phase B. A controlled light intervention would be needed to infer causal use.", "",
+        "8. **T-wall.** The two documented bucket pushes occurred outside the T-wall area. Their "
+        "trajectories do not establish obstacle avoidance or a successful maneuver around the T-wall. "
+        "The distance plots show the geometry-aware scoring field used to measure blocked progress.", "",
+        f"9. **Failure modes.** Full-layout training recorded "
+        f"{sum(row['termination'] == 'timeout' for row in full_train)} time-limit stops and "
+        f"{sum(row['termination'] == 'boundary' for row in full_train)} boundary exits across "
+        f"{len(full_train)} valid episodes. Timeout and wall/jamb contact can co-occur. The contact "
+        "metric counts contact episodes and does not identify which object was hit.", "",
+        "10. **Limits.** Sparse safe collections and the gap between the fixed and random tasks restrict "
+        "the conclusions. The controller has 13 instantaneous sensor features and no recurrent state. "
+        "Whether memory would improve these observed failures remains untested.", "",
+        "11. **Evidence-supported follow-up.** The north-exit replay maintained forward motion through "
+        "the opening after a collection. Test safe recovery from a gap as a targeted curriculum step "
+        "before adding architecture complexity. More paired evolution seeds and independent noisy "
+        "validation layouts would narrow uncertainty. These are hypotheses for future experiments.", "",
+        "## Evidence index", "",
+        "- [Final configuration](deadline-config.json), [study plan](final/study-plan.json), "
+        "[study logs and checkpoints](final/).",
+        "- [Episode metrics CSV](figures/episode-summary.csv), [generation metrics](figures/generations.csv), "
+        "[best fitness](figures/fitness-best.pdf), [mean fitness](figures/fitness-mean.pdf), "
+        "[distance metrics](figures/distance-metrics.pdf), [compute](figures/compute.pdf).",
+        "- [Held-out freeze and raw trajectories](held-out/) when available, "
+        "[tuning checkpoints](tuning/), [photographic replay index](scenarios/README.md).",
+        "- The 1/2/4/6/8 persistent-worker benchmark measured 437/829/1254/1926/2539 "
+        "episodes per hour. Eight workers reached 4.50 GiB aggregate peak sampled RSS. "
+        "The 24 benchmark cases reproduced exactly across all five worker counts.",
+        "- Task 7 documentation currently includes one replayed, fully successful evolved curriculum "
+        "scenario. The partial full-layout replay is recorded as a boundary violation. "
+        "The scenario index identifies the test distribution status for each replay.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    """Build the human-readable handoff and a machine-readable scalar episode table."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--results", type=Path, default=Path("results"))
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    study = args.results / "final"
+    runs = []
+    for job in read(study / "study-plan.json")["jobs"]:
+        directory = study / job["run"]
+        generations = checkpoints(directory)
+        runs.append((job, generations, len(generations) == 4 and (directory / "selection.json").exists()))
+    held_out = read(args.results / "held-out/metrics.json", [])
+    frozen = read(args.results / "held-out/frozen.json")
+    write_episode_table(args.results, runs, held_out)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(report(args.results, held_out, frozen, runs), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

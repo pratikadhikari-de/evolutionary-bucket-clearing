@@ -1,0 +1,3 @@
+sigma,generation,mode,mean_fitness,best_fitness,selected_fitness,selected_member,selected_removal,population_removal,validation_removal,validation_fitness
+0.1,1,fixed,-0.002336571083789832,1.0,1.0,1,1.0,0.125,0.0,-0.4
+0.1,2,fixed,0.40194986548078215,1.0,1.0,0,1.0,0.375,0.0,-0.4

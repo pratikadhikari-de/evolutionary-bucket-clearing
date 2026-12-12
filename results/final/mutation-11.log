@@ -1,0 +1,51 @@
+Webots timeout in /media/pratik/ssd_linux/evolutionary-bucket-clearing/results/final/mutation-11/workers-from-000/worker-05.log for fixed environment=993581 noise=1136953; retrying once with a fresh process
+Traceback (most recent call last):
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py", line 184, in <module>
+    args = options()
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py", line 180, in main
+    
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py", line 156, in train
+    if args.stop_after is not None:
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py", line 78, in run_generation
+    episodes = pool.run(requests)
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/src/bucket_robot/experiment.py", line 109, in run
+    f"environment={episode['environment_seed']} noise={episode['noise_seed']}; "
+  File "/usr/lib/python3.10/concurrent/futures/_base.py", line 458, in result
+    return self.__get_result()
+  File "/usr/lib/python3.10/concurrent/futures/_base.py", line 403, in __get_result
+    raise self._exception
+  File "/usr/lib/python3.10/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/src/bucket_robot/experiment.py", line 99, in batch
+    for index in indices:
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/src/bucket_robot/experiment.py", line 89, in evaluate
+    fresh.__enter__()
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/src/bucket_robot/worker.py", line 94, in evaluate
+    result = self.stream.readline()
+  File "/usr/lib/python3.10/socket.py", line 705, in readinto
+    return self._sock.recv_into(b)
+TimeoutError: timed out
+Webots timeout in /media/pratik/ssd_linux/evolutionary-bucket-clearing/results/final/mutation-11/workers-from-000/worker-05.log for fixed environment=993581 noise=1136953; retrying once with a fresh process
+Webots failed twice for fixed environment=993581 noise=1136953; recording a missing measurement
+Traceback (most recent call last):
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py", line 193, in <module>
+    main()
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py", line 189, in main
+    train(args, directory)
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py", line 165, in train
+    record = run_generation(pool, plan, index, population, operator, champion)
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py", line 78, in run_generation
+    episodes = pool.run(requests)
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/src/bucket_robot/experiment.py", line 127, in run
+    for index, result in job.result():
+  File "/usr/lib/python3.10/concurrent/futures/_base.py", line 458, in result
+    return self.__get_result()
+  File "/usr/lib/python3.10/concurrent/futures/_base.py", line 403, in __get_result
+    raise self._exception
+  File "/usr/lib/python3.10/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/src/bucket_robot/experiment.py", line 116, in batch
+    replacement.__enter__()
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/src/bucket_robot/worker.py", line 82, in __enter__
+    raise RuntimeError(f"Webots controller failed to connect. See {self.log}") from None
+RuntimeError: Webots controller failed to connect. See /media/pratik/ssd_linux/evolutionary-bucket-clearing/results/final/mutation-11/workers-from-000/worker-05-after-005.log

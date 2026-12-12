@@ -190,6 +190,25 @@ selection. A validation panel with a missing observation cannot qualify.
 
 ## Deadline checkpoint · E/F/G in progress
 
+The matched seed 23 runs reached all four generation checkpoints. Mutation
+recorded 61 training and 20 validation episodes. Crossover recorded 63
+training and 19 validation episodes. Five additional checkpointed requests
+failed to return simulator measurements after a retry. The early seed 11
+failures and the remaining checkpoints are preserved alongside the study.
+In 60 full-layout seed 23 training episodes, eight removed a bucket and
+all eight ended with a boundary violation. Both selected validation means
+were 0% removal. The paired comparison and final study are **PARTIAL**.
+
+The [graphical evidence index](../results/scenarios/README.md) records the
+fixed evolved success and a separate randomized seven-bucket replay that
+removed one bucket at 7.248 s and crossed the robot boundary at 8.064 s.
+Frames carry simulation times and pose metadata. The
+[experimental summary](../results/FINAL_EXPERIMENT_SUMMARY.md) links the
+camera and light traces, trajectory plots, raw checkpoints and scalar CSV.
+The first eight completed generation checkpoints took 10.17 wall minutes.
+Fifteen numerical regressions passed locally, with the physical integration
+test reserved for the standalone package check.
+
 The latest review source is integrated. The report retains the eight required
 sections, the specified author and instructor, and the student-use logo in
 the local report.

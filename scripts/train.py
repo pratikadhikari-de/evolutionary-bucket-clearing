@@ -116,6 +116,17 @@ def run_generation(pool, plan, index, population, operator_rng, previous):
             "rng": operator_rng.bit_generator.state}
 
 
+def source_provenance():
+    """Record Git provenance when available and support a standalone source archive."""
+    git = ["git", "-C", str(ROOT)]
+    if not (ROOT / ".git").exists():
+        return {"git_revision": None, "source_modified": None}
+    return {"git_revision": subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip(),
+            "source_modified": bool(subprocess.check_output(
+                [*git, "status", "--porcelain", "--untracked-files=normal", "--",
+                 "src", "scripts", "controllers", "configs", "protos"], text=True).strip())}
+
+
 def train(args, directory):
     """Run or resume an output directory while holding its exclusive lock."""
     initial, operator, layouts = random_streams(args.seed)
@@ -130,12 +141,7 @@ def train(args, directory):
     else:
         if manifest_path.exists():
             raise FileExistsError("Output is already a run. Use --resume with its original settings")
-        git = ["git", "-C", str(ROOT)]
-        manifest = {"plan": plan, "git_revision": subprocess.check_output(
-            [*git, "rev-parse", "HEAD"], text=True).strip(),
-            "source_modified": bool(subprocess.check_output(
-                [*git, "status", "--porcelain", "--untracked-files=normal", "--",
-                 "src", "scripts", "controllers", "configs", "protos"], text=True).strip()),
+        manifest = {"plan": plan, **source_provenance(),
             "started_utc": datetime.now(timezone.utc).isoformat(),
             "initial_workers": args.workers, "webots_release": "R2025a",
             "python": sys.version.split()[0], "numpy": np.__version__}

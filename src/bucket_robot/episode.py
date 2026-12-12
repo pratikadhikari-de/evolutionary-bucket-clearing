@@ -77,6 +77,17 @@ class EpisodeRunner:
         policy_seconds = 0.0
         self.devices.camera_seconds = 0.0
         n_ticks = round(self.cfg["episode_seconds"] * 1000) // self.control_ms
+        requested_frames = request.get("frames", {})
+        exported = []
+
+        def capture(tick, robot_xy, buckets_xy):
+            """Record a requested Webots viewport and its physical state."""
+            if path := requested_frames.get(str(tick)):
+                self.supervisor.exportImage(path, 95)
+                exported.append({"file": path, "t": tick * self.control_ms / 1000,
+                                 "robot_xy": robot_xy, "bucket_xy": buckets_xy})
+
+        capture(0, self.robot.getPosition()[:2], previous_buckets)
 
         for tick in range(n_ticks):
             sample_start = perf_counter()
@@ -94,6 +105,7 @@ class EpisodeRunner:
             elapsed = (tick + 1) * self.control_ms / 1000
             robot_xy = self.robot.getPosition()[:2]
             bucket_xy = [bucket.getPosition()[:2] for bucket in self.buckets]
+            capture(tick + 1, robot_xy, bucket_xy)
             for index, (previous, current) in enumerate(zip(previous_buckets, bucket_xy, strict=True)):
                 if index not in collection and (side := crossed_gap(previous, current, self.cfg)):
                     collection[index] = {"bucket": index, "side": side, "t": elapsed}
@@ -132,4 +144,5 @@ class EpisodeRunner:
             "sensor_seconds": sensor_seconds,
             "camera_seconds": self.devices.camera_seconds,
             "policy_seconds": policy_seconds,
+            **({"frames_exported": exported} if requested_frames else {}),
         }

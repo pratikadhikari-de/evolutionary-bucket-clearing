@@ -1,0 +1,10 @@
+00 fixed  max F=1.0000 selected R=1.000 validation R=0.0 38.18s
+01 single max F=0.0000 selected R=0.000 validation R=0.0 39.32s
+02 full   max F=0.0000 selected R=0.000 validation R=0.0 29.79s
+Webots timeout in /media/pratik/ssd_linux/evolutionary-bucket-clearing/results/final/mutation-23/workers-from-000/worker-07.log for full environment=996653 noise=1681161; retrying once with a fresh process
+Webots timeout in /media/pratik/ssd_linux/evolutionary-bucket-clearing/results/final/mutation-23/workers-from-000/worker-02.log for full environment=887423 noise=1900537; retrying once with a fresh process
+Webots timeout in /media/pratik/ssd_linux/evolutionary-bucket-clearing/results/final/mutation-23/workers-from-000/worker-05.log for full environment=996653 noise=1681161; retrying once with a fresh process
+Webots failed twice for full environment=996653 noise=1681161; recording a missing measurement
+Webots failed twice for full environment=887423 noise=1900537; recording a missing measurement
+Webots failed twice for full environment=996653 noise=1681161; recording a missing measurement
+03 full   max F=0.0027 selected R=0.000 validation R=0.0 111.88s

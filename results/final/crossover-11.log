@@ -1,0 +1,35 @@
+Traceback (most recent call last):
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/src/bucket_robot/experiment.py", line 62, in __enter__
+    worker.__enter__()
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/src/bucket_robot/worker.py", line 82, in __enter__
+    stderr=subprocess.STDOUT, start_new_session=True)
+RuntimeError: Webots controller failed to connect. See /media/pratik/ssd_linux/evolutionary-bucket-clearing/results/final/crossover-11/workers-from-000/worker-07.log
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py", line 193, in <module>
+    main()
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py", line 189, in main
+    train(args, directory)
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py", line 161, in train
+    with Evaluators(args.workers, logs, configuration, source, retain_timeouts=True) as pool:
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/src/bucket_robot/experiment.py", line 60, in __enter__
+    with ExitStack() as opening:
+  File "/usr/lib/python3.10/contextlib.py", line 576, in __exit__
+    raise exc_details[1]
+  File "/usr/lib/python3.10/contextlib.py", line 561, in __exit__
+    if cb(*exc_details):
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/src/bucket_robot/experiment.py", line 70, in close_worker
+    self.workers[slot].__exit__(*exc)
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/src/bucket_robot/worker.py", line 125, in __exit__
+    try:
+  File "/usr/lib/python3.10/tempfile.py", line 1021, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "/usr/lib/python3.10/tempfile.py", line 1003, in _rmtree
+    _rmtree(name, onerror=onerror)
+  File "/usr/lib/python3.10/shutil.py", line 731, in rmtree
+    onerror(os.rmdir, path, sys.exc_info())
+  File "/usr/lib/python3.10/shutil.py", line 729, in rmtree
+    os.rmdir(path)
+OSError: [Errno 39] Directory not empty: '/tmp/bucket-d5cmkegw'

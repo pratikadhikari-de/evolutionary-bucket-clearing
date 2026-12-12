@@ -89,6 +89,19 @@ def write_episode(path, episode):
             temporary.unlink(missing_ok=True)
 
 
+def index_episodes(output, tasks):
+    """Refresh the metrics index from the already saved held-out records."""
+    metrics = []
+    for path, _, _, _ in tasks:
+        if path.exists():
+            with gzip.open(path, "rt", encoding="utf-8") as handle:
+                row = json.load(handle)
+            row.pop("trajectory", None)
+            row["trajectory_file"] = path.relative_to(output).as_posix()
+            metrics.append(row)
+    write_json(output / "metrics.json", metrics)
+
+
 def main():
     """Save each unseen episode plus a compact metrics index."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -113,8 +126,8 @@ def main():
     if pending:
         with Evaluators(args.workers, args.output / "workers", args.output / "config.json", config,
                         retain_timeouts=True) as pool:
-            for index in range(0, len(pending), 2 * args.workers):
-                group = pending[index:index + 2 * args.workers]
+            for index in range(0, len(pending), args.workers):
+                group = pending[index:index + args.workers]
                 raw = pool.run([request("full", entry["genes"], env, noise, trace=True)
                                 for _, entry, env, noise in group])
                 for row, (path, entry, env, _) in zip(raw, group, strict=True):
@@ -125,14 +138,8 @@ def main():
                     result = (row["infrastructure_error"] if "infrastructure_error" in row else
                               f"{row['removed_buckets']}/{row['initial_buckets']} {row['termination']}")
                     print(f"{entry['run']} layout {env}: {result}", flush=True)
-    metrics = []
-    for path, _, _, _ in tasks:
-        with gzip.open(path, "rt", encoding="utf-8") as handle:
-            row = json.load(handle)
-        row.pop("trajectory", None)
-        row["trajectory_file"] = path.relative_to(args.output).as_posix()
-        metrics.append(row)
-    write_json(args.output / "metrics.json", metrics)
+                index_episodes(args.output, tasks)
+    index_episodes(args.output, tasks)
 
 
 if __name__ == "__main__":
