@@ -10,12 +10,17 @@ from controller import Supervisor
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from bucket_robot.arena import CONFIG_PATH, load_config
+from bucket_robot.ann import Network
 from bucket_robot.episode import EpisodeRunner
 
 
 def select_policy(request, config):
     """Choose a named diagnostic controller that accepts only onboard observations."""
     name = request["policy"]
+    if name == "ann":
+        model = config["ann"]
+        return Network(request["genome"], model["shape"], model["gene_bounds"],
+                       config["sensors"]["max_wheel_speed_rad_s"])
     if name == "stop":
         speeds = (0.0, 0.0)
     elif name == "straight-baseline":

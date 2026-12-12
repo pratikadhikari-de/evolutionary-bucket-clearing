@@ -45,5 +45,16 @@
     "wheel_noise_sd_rad_s": 0.06,
     "max_wheel_speed_rad_s": 6.28,
     "smoke_wheel_speed_rad_s": 3.0
+  },
+  "ann": {
+    "shape": [13, 8, 2],
+    "gene_bounds": [-5, 5],
+    "initial_sd": 0.55
+  },
+  "fitness": {
+    "spacing_m": 0.025,
+    "progress_weight": 0.07,
+    "epsilon_m": 0.000001,
+    "boundary_override": -1
   }
 }

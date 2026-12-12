@@ -6,7 +6,9 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from bucket_robot.arena import CONFIG_PATH
+from bucket_robot.ann import load_genome
+from bucket_robot.arena import CONFIG_PATH, load_config
+from bucket_robot.fitness import DistanceField, score_episode
 from bucket_robot.worker import Worker
 
 
@@ -16,6 +18,7 @@ def main():
     parser.add_argument("--config", type=Path, default=CONFIG_PATH)
     parser.add_argument("--mode", choices=["fixed", "single", "full"], default="full")
     parser.add_argument("--policy", choices=["straight-baseline", "stop"], default="stop")
+    parser.add_argument("--genome", type=Path)
     parser.add_argument("--seeds", nargs="+", type=int, default=[1])
     parser.add_argument("--noise-seed", type=int, default=2)
     parser.add_argument("--no-noise", action="store_true")
@@ -29,16 +32,23 @@ def main():
         parser.error("--pause requires --gui and one seed")
     if args.image and (not args.gui or len(args.seeds) != 1):
         parser.error("--image requires --gui and one seed")
+    config = load_config(args.config)
+    if args.genome and args.policy != "stop":
+        parser.error("Use --genome or a named diagnostic --policy")
+    policy = "ann" if args.genome else args.policy
+    genome = load_genome(args.genome, config["ann"]["shape"]) if args.genome else None
+    field = DistanceField(config["simulation"], config["fitness"]["spacing_m"])
     args.output.parent.mkdir(exist_ok=True, parents=True)
     with Worker(args.output.with_suffix(".webots.log"), config_path=args.config, gui=args.gui) as worker:
         with args.output.open("x", encoding="utf-8") as output:
             for environment_seed in args.seeds:
                 result = worker.evaluate({
-                    "mode": args.mode, "policy": args.policy,
+                    "mode": args.mode, "policy": policy, "genome": genome,
                     "environment_seed": environment_seed, "noise_seed": args.noise_seed,
                     "noise": not args.no_noise, "trace": args.trace, "pause": args.pause,
                     "image": str(args.image.resolve()) if args.image else None,
                 })
+                result.update(score_episode(result, field, config["fitness"]))
                 output.write(json.dumps(result) + "\n")
                 output.flush()
                 print(f"seed {environment_seed}: {result['removed_buckets']}/{result['initial_buckets']} "

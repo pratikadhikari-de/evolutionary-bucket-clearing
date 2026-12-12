@@ -27,6 +27,8 @@ class Devices:
         self.lights = [robot.getDevice(name) for name in cfg["light_names"]]
         self.camera = robot.getDevice("camera")
         self.camera_size = self.camera.getWidth(), self.camera.getHeight()
+        if len(self.proximity) != 8 or len(self.lights) != 2 or self.camera_size[0] < 3:
+            raise ValueError("The controller requires eight IR sensors, two lights and three camera tiles")
         for device in [*self.proximity, *self.lights, self.camera]:
             device.enable(control_ms)
         self.motors = [robot.getDevice(f"{side} wheel motor") for side in ("left", "right")]

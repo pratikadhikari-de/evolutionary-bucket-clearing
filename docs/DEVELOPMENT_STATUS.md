@@ -94,7 +94,33 @@ From the start of the workstation audit to this checkpoint approximately
 25 minutes elapsed.
 
 [Raw receipts and logs](../results/phase-b/) ·
-[Graphical Webots scene](../results/phase-b/randomized-worker.jpg)
+[Graphical Webots scene](../results/phase-b/randomized-worker.jpg) ·
+[Passing CI](https://github.com/pratikadhikari-de/evolutionary-bucket-clearing/actions/runs/49026098223)
+
+## Phase C · PASS for the implementation gate
+
+The 13–8–2 feedforward ANN uses only onboard features. Its 130 genes encode
+row-major W1, b1, W2, b2 in that order. On the fixed layout, the noisy saved
+diagnostic genome removed 1/1 bucket in 5.280 simulated seconds and 0.475
+episode wall-clock seconds. The robot finished safely at (0.9146, −0.0033) m.
+The centre camera feature affected both wheel commands. The diagnostic weights
+were constructed to verify the interface and carry no evolutionary provenance.
+
+## Phase D · PASS for the implementation gate
+
+The host computes removal fraction and net obstacle-aware progress. Tests
+cover stationary, spin, wall travel, repeated motion with zero net displacement,
+negative obstacle-aware progress despite improved direct distance, removal
+deduplication and a boundary override even with complete removal. Distance
+comparison figures and the cross-layout selection order accompany subsequent
+experiments. See [rationale](DESIGN_DECISIONS.md) and [Q&A](QA_PREPARATION.md).
+
+```sh
+.venv/bin/python scripts/evaluate.py --mode fixed --genome results/phase-cd/diagnostic-genome.json --seeds 42 --trace --output results/phase-cd/diagnostic.jsonl
+PYTHONPATH=src TEST_WEBOTS=1 .venv/bin/python -m unittest discover -s tests -v
+```
+
+[Diagnostic genome, physical trace and tests](../results/phase-cd/).
 
 ## Task-sheet traceability
 
@@ -106,8 +132,8 @@ From the start of the workstation audit to this checkpoint approximately
 | 3–7 randomly placed 0.05 m buckets and repeatable environments | PASS | Placement sweep and full-worker repeats |
 | Eight IR, two front lights, bucket sensor; noisy sensors and motors | PASS | Camera ordering, front-light contrast and noisy paired reset |
 | 60-second limit, early clearance, robot remains inside | PASS | Randomized timeouts, fixed clearance and boundary guard |
-| Task 1 · ANN architecture, genotype size/range, mapping figure, memory discussion | NOT STARTED | Implement and check ANN using onboard observations |
-| Task 2 · Normalized fitness, partial completion, aggregation, at least two exploit checks | NOT STARTED | Implement obstacle-aware shaping and verify constructed episodes |
+| Task 1 · ANN architecture, genotype size/range, mapping figure, memory discussion | PARTIAL | Saved ANN physically verified, figure pending |
+| Task 2 · Normalized fitness, partial completion, aggregation, at least two exploit checks | PARTIAL | Episode-level exploits tested, cross-layout ordering and comparison figures pending |
 | Task 3 · Parent and survivor selection, pressure, crossover comparison and competing conventions | NOT STARTED | Implement and compare matched runs |
 | Task 4 · Mutation math and exploration trade-offs | NOT STARTED | Implement Gaussian mutation and run pilots |
 | Task 5 · Full EA, pseudocode, diagram, parameter evidence and compute cost | NOT STARTED | Implement seeded curriculum and resumable training |
@@ -117,6 +143,6 @@ From the start of the workstation audit to this checkpoint approximately
 | Modular code, function docstrings, central configuration and install guide | PARTIAL | Portable setup documented, core modules pending |
 | One-command seeded experiments, saved genomes, metrics, plots, GUI/headless replay | PARTIAL | Baseline commands and receipts available |
 | Reproducible code, pinned dependencies, raw data, resulting figures | PARTIAL | Initial pins and baseline measurements available |
-| 10–15 page report plus appendices | NOT STARTED | Final report separate from existing guide and proposal |
+| 10–15 page report plus appendices | PARTIAL | Integrated IEEEtran source compiles, measured results and figures pending |
 | 20–30 minute presentation including Q&A and live random-seed demonstration | NOT STARTED | Requires real controller and analysis |
 | AI assistance disclosure and every team member able to explain AI-generated work | PARTIAL | [Disclosure](AI_ASSISTANCE.md) started, student reviews pending |
