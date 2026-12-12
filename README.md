@@ -180,6 +180,18 @@ A time limit with zero removals is still a failure. The screen does not
 replace the earlier test panel. Each compressed JSON contains one raw trial,
 including the trajectory when Webots returned measurements.
 
+Candidate 4 was frozen on validation. It had zero removals on eight new
+layouts. Replay the contact-heavy timeout or regenerate the supplemental plots.
+
+```sh
+python scripts/evaluate.py --mode full --gui --trace --pause \
+  --config results/deadline-config.json --genome results/shortlist/genome.json \
+  --seeds 4100003 --noise-seed 4101003 --output /tmp/shortlist-replay.jsonl
+python scripts/plots.py --output /tmp/shortlist-figures --replay \
+  results/shortlist/test-4-4100001.json.gz results/shortlist/test-4-4100002.json.gz \
+  results/shortlist/test-4-4100003.json.gz results/shortlist/validation-1-4000001.json.gz
+```
+
 ## Upstream
 
 The sample world, C controller, and Makefile are copied unchanged from

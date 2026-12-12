@@ -370,3 +370,32 @@ extraction in /tmp, with the existing Python environment and copied Webots
 assets, `PYTHONPATH=src TEST_WEBOTS=1 python -m unittest discover -s tests -v`
 passed 19 tests in 17.064 s, including physical reset, actuation, sensors
 and the selection exclusions. See `results/verification/shortlist-webots-tests.log`.
+
+## Supplemental screen · complete measurements PARTIAL
+
+The screen took 302 wall seconds including startup and retries, with 2573.328
+simulated seconds returned. See `results/shortlist.log`. Of 40 validation
+requests, 37 returned physical outcomes, 3 failed twice and one unsafe
+removal received no success credit. Candidates 4 and 5 both had zero
+violations, zero removals and one compact spin in five trials. Summed
+net progress broke the tie (−0.009399 versus −0.009859). Candidate 4 was
+frozen before opening the separate eight-layout panel. It recorded 0/41
+buckets, six timeouts, two boundary exits, three compact spins and 33 contacts.
+Different panels preclude a paired improvement claim. No new success was
+obtained. The original freeze is unchanged. The updated summary lists
+outstanding requirements. The README reproduction commands regenerate
+the plots from raw trials in `results/shortlist/`. No report changes.
+
+## Final archive verification · PASS
+
+`python scripts/build_submission.py --stage submission/final-code-evidence --output submission/evolutionary-robotics-final.zip`
+created a local code and evidence archive with 451 files. SHA-256
+`7f0713e2d96643c1bc29991663c04eb32a33c8db6fb551cde65a1a0ab1173658`.
+CRC checks, all 68 compressed JSON receipts, source-to-archive byte
+comparisons, function docstrings and the exclusion checks passed.
+An independent extraction in /tmp used the existing pinned interpreter and
+a copy of the cached upstream assets. All 19 tests passed in 7.975 s with
+TEST_WEBOTS=1. The README plot and summary commands and the shortlist
+command with --plan-only reproduced the primary generated figures,
+tables, summary and plan byte for byte. GitHub Actions run 49033965495
+passed for 51fce5d. The archive excludes the report and presentation.

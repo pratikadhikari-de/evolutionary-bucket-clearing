@@ -76,3 +76,36 @@ Recorded held-out infrastructure errors: 1. Simulator termination on the time li
 - [Mutation pilot table](figures/mutation-tuning.csv) and [paired crossover effect](figures/paired-comparison.json).
 - The 1/2/4/6/8 persistent-worker benchmark measured 437/829/1254/1926/2539 episodes per hour. Eight workers reached 4.50 GiB aggregate peak sampled RSS. The 24 benchmark cases reproduced exactly across all five worker counts.
 - Task 7 documentation currently includes one replayed, fully successful evolved curriculum scenario. The partial full-layout replay is recorded as a boundary violation. The scenario index identifies the test distribution status for each replay.
+
+## Exploratory screen of saved offspring
+
+The [plan](shortlist/plan.json) lists four full-layout and four fixed-layout offspring ranked within their task by training removal, net bucket progress and robot displacement. Each source generation had complete, boundary-free training measurements for that member. Initial genomes were excluded. The robot displacement criterion only breaks screening ties. The original fitness and held-out selection remain unchanged.
+
+Five shared new validation layouts per candidate. Eligibility requires five measurements without boundary violations. Selection prefers removal, then fewer compact spins, then net progress. A timeout is incomplete.
+
+| Split and candidate | Valid | Missing receipts | Safe removals (buckets) | Boundary | Compact spin | Complete | Timeout | Contacts |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| validation 0 | 4 | 1 | 0 | 0 | 2 | 0 | 4 | 46 |
+| validation 1 | 5 | 0 | 0 | 1 | 3 | 0 | 4 | 140 |
+| validation 2 | 5 | 0 | 0 | 0 | 3 | 0 | 5 | 65 |
+| validation 3 | 5 | 0 | 0 | 0 | 3 | 0 | 5 | 58 |
+| validation 4 | 5 | 0 | 0 | 0 | 1 | 0 | 5 | 17 |
+| validation 5 | 5 | 0 | 0 | 0 | 1 | 0 | 5 | 25 |
+| validation 6 | 4 | 1 | 0 | 0 | 1 | 0 | 4 | 12 |
+| validation 7 | 4 | 1 | 0 | 0 | 2 | 0 | 4 | 143 |
+| test 4 | 8 | 0 | 0 | 2 | 3 | 0 | 6 | 33 |
+
+Validation produced 37 physical measurements and 3 infrastructure errors. Buckets removed in unsafe episodes received no success credit (1 total). The [worker log](shortlist.log) lists retry attempts.
+
+Candidate 4, member 2 of [tuning/sigma-0.10/generations/001.json](tuning/sigma-0.10/generations/001.json), was [frozen](shortlist/frozen.json) before testing. [Saved ANN](shortlist/genome.json) · [Validation](shortlist/validation.json) · [Fresh test](shortlist/test.json).
+
+Across 8 measured unseen episodes, mean raw removal was 0.00%. 0 buckets were collected in boundary-violating trials. Different layouts prevent a paired comparison with the original freeze.
+
+Fresh test trajectories · [boundary, 4100001](shortlist/figures/trajectory-test-4-4100001.png) · [compact turning, 4100002](shortlist/figures/trajectory-test-4-4100002.png) · [timeout, 4100003](shortlist/figures/trajectory-test-4-4100003.png)
+
+## Submission limitations
+
+- Task 6 lacks these runs for the five-pair comparison: mutation-11, crossover-11, mutation-79, crossover-79.
+- The short sigma pilots do not establish an optimum. The original freeze predates completion of all available runs. Missing measurements remain unscored.
+- Task 7 lacks three distinct demonstrated full-arena successes. The fixed curriculum success is outside the random test distribution.
+- Student explanation and code review, individual-submission approval, the final report and the live presentation require separate confirmation.

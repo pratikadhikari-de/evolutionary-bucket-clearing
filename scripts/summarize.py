@@ -140,6 +140,13 @@ def screening(results):
                          f"{sum(r['compact_spin'] for r in good)} | {sum(r['complete'] for r in good)} | "
                          f"{sum(r['termination']=='timeout' for r in good)} | "
                          f"{sum(r['collisions'] for r in good)} |")
+    validation = read(folder / "validation.json", [])
+    good = measurements(validation)
+    unsafe = sum(row["removed_buckets"] for row in good if row["boundary_violation"])
+    lines += ["", f"Validation produced {len(good)} physical measurements and "
+              f"{len(validation)-len(good)} infrastructure errors. "
+              f"Buckets removed in unsafe episodes received no success credit ({unsafe} total). "
+              "The [worker log](shortlist.log) lists retry attempts."]
     frozen = read(folder / "frozen.json")
     if frozen:
         i = frozen["candidate"]
@@ -156,6 +163,16 @@ def screening(results):
                       f"{sum(r['removed_buckets'] for r in test if r['boundary_violation'])} "
                       "buckets were collected in boundary-violating trials. "
                       "Different layouts prevent a paired comparison with the original freeze."]
+            traces = []
+            for row in test:
+                stem = row["file"].split(".")[0]
+                plot = folder / "figures" / f"trajectory-{stem}.png"
+                if plot.exists():
+                    label = "compact turning" if row["compact_spin"] else row["termination"]
+                    traces.append(f"[{label}, {row['request']['environment_seed']}]"
+                                  f"(shortlist/figures/{plot.name})")
+            if traces:
+                lines += ["", "Fresh test trajectories · " + " · ".join(traces)]
     else:
         lines += ["", "No frozen exploratory test selection is available."]
     return lines
@@ -327,6 +344,16 @@ def report(results, held_out, frozen, runs, motion):
         "The scenario index identifies the test distribution status for each replay.",
     ]
     lines.extend(screening(results))
+    missing = [job["run"] for job, _, complete in runs if not complete]
+    lines += ["", "## Submission limitations", ""]
+    if missing:
+        lines.append("- Task 6 lacks these runs for the five-pair comparison: " + ", ".join(missing) + ".")
+    lines += ["- The short sigma pilots do not establish an optimum. The original freeze predates "
+              "completion of all available runs. Missing measurements remain unscored.",
+              "- Task 7 lacks three distinct demonstrated full-arena successes. The fixed curriculum "
+              "success is outside the random test distribution.",
+              "- Student explanation and code review, individual-submission approval, the final "
+              "report and the live presentation require separate confirmation."]
     return "\n".join(lines) + "\n"
 
 
