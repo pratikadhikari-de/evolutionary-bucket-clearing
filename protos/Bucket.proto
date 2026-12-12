@@ -3,6 +3,9 @@
 PROTO Bucket [
   field SFString name "bucket"
   field SFVec3f translation 0 0 0.025
+  field SFFloat radius 0.05
+  field SFFloat height 0.05
+  field SFFloat mass 0.015
 ]
 {
   Solid {
@@ -17,8 +20,8 @@ PROTO Bucket [
           metalness 0
         }
         geometry DEF BUCKET_SHAPE Cylinder {
-          height 0.05
-          radius 0.05
+          height IS height
+          radius IS radius
           subdivision 32
         }
       }
@@ -26,7 +29,7 @@ PROTO Bucket [
     boundingObject USE BUCKET_SHAPE
     physics Physics {
       density -1
-      mass 0.015
+      mass IS mass
     }
   }
 }

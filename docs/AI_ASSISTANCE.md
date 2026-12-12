@@ -7,7 +7,8 @@ Every team member must be able to explain AI-generated code and its rationale.
 | Work | Assistance used | Student review |
 |---|---|---|
 | Phase A | Codex audited the host and upstream assets, prepared a portable Webots install, wrote the sample-asset helper, adjusted the viewport, added smoke image export, and recorded physical results and reproduction commands. | Pending |
-| Phase B, in progress | Codex helped design and implement the generated world, layout sampling, sensors, Supervisor resets, and the worker interface. | Pending |
+| Phase B | Codex helped design and implement the generated world, layout sampling, sensors, Supervisor resets, worker interface, tests and CI. | Pending |
+| Independent report foundation | A separate ChatGPT session prepared the report structure, requirements map, evidence handoff and review workflow in `docs/submission/`. | Pending |
 
 Review checkpoints for the core implementation will cover the forward pass and
 genome mapping by hand, fitness for a constructed bucket episode, and one

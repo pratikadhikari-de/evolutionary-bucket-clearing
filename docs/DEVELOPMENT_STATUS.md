@@ -43,21 +43,69 @@ asset downloads. Upstream files beneath `baseline/` were unchanged.
 [Graphical receipt](../results/phase-a/gui-final-receipt.txt) ·
 [Webots image](../results/phase-a/webots-scene.jpg)
 
-The first randomized-worker regression revealed that restoring a robot node
-also restored its wheel control mode. Subsequent isolated physics trials
-after re-enabling velocity mode cleared the fixed bucket. Phase B still
-requires sensor, seed and reset regressions.
+Remote Phase A SHA `5c53513f644dd2b4ef9e97e386c3fe2963a351e5` matched the
+local commit. The GitHub Actions smoke workflow passed.
+
+## Phase B · PASS
+
+The generated arena creates the configured walls and a northwest light. Its
+three curriculum modes share bounded, seeded placement and the same physics.
+The stock e-puck body has an approximately 0.037 m radius. We use 0.04 m for
+placement and the boundary guard. Compared with the official 0.08 m default,
+the smaller footprint changes the approach angles and space available at the T
+and gaps. The physical geometry, collisions and wheel model are unchanged from
+the stock robot.
+
+The persistent worker restores robot state, re-enables velocity mode and clears
+physics state. It replaces buckets before each episode. During an episode Webots
+physics moves the robot and buckets. A bucket counts once if its centre crosses
+one of the four gap planes with at least one bucket radius of lateral clearance.
+The stop order is robot boundary violation, complete clearance, then timeout.
+Collisions count rising edges of above-floor contacts sampled every 48 ms.
+
+Policy order is `ps0…ps7, ls7, ls0, camera left/centre/right`. IR normalizes
+the calibrated 67.19–4095 scale, front lights use one minus raw/4095 and the
+48 × 36 physical camera measures orange pixel coverage by image third.
+Generated PROTO variants preserve upstream calibration and geometry and zero
+Webots lookup-table noise. Independent seeded Gaussian streams apply standard
+deviations of 0.01 normalized units to sensors and 0.06 rad/s to the wheels.
+The controller clips observations to [0, 1] and wheel velocities to ±6.28 rad/s.
+
+```sh
+PYTHONPATH=src TEST_WEBOTS=1 .venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python scripts/evaluate.py --mode full --policy stop --seeds 42 17 42 --output results/phase-b/full-repeated.jsonl
+.venv/bin/python scripts/evaluate.py --mode fixed --policy straight-baseline --seeds 42 --gui --trace --image results/phase-b/randomized-worker.jpg --output results/phase-b/gui-fixed.jsonl
+```
+
+Five tests passed in 15.721 wall-clock seconds, including the 100-seed
+placement sweep and a five-episode Webots run. The straight baseline triggered
+the boundary guard in randomized seed 246. The three repeated noisy fixed
+pushes cleared the east gap at 5.904 s. The first and last produced identical
+sampled trajectories in the current headless installation. The same three-
+bucket layout reproduced final coordinates after a seven-bucket episode.
+All three full-mode stationary diagnostics timed out at 60 s without collection.
+Their wall-clock episode times were 5.736, 11.587 and 6.989 s, measured alongside
+other local checks. The graphical push also cleared at 5.904 s with initial
+camera readings approximately [0.719, 1.000, 0.527], matching headless.
+The light-facing diagnostic separated seed 9 from seed 42 in headless. Both
+front sensors reached 1.0 at the start of graphical seed 9 and read 0.0 when
+facing away in the fixed run. The graphical diagnostic took 65.278 real seconds.
+From the start of the workstation audit to this checkpoint approximately
+25 minutes elapsed.
+
+[Raw receipts and logs](../results/phase-b/) ·
+[Graphical Webots scene](../results/phase-b/randomized-worker.jpg)
 
 ## Task-sheet traceability
 
 | Requirement | Status | Evidence or open work |
 |---|---|---|
 | Webots, physical robot and buckets, GUI and headless | PASS | Phase A builds, receipts and viewport image |
-| 2 m arena, four 0.30 m gaps, central 0.80/0.50/0.05 m T, north-west light | PARTIAL | Fixed smoke verified, generated geometry tests pending |
-| Random robot position and heading, circular differential drive, stock radius justified | PARTIAL | Stock approximately 0.037 m radius allows tighter manoeuvres than the 0.08 m default, generated layouts in progress |
-| 3–7 randomly placed 0.05 m buckets and repeatable environments | PARTIAL | Seeded generator and full-worker tests in progress |
-| Eight IR, two front lights, bucket sensor; noisy sensors and motors | PARTIAL | Calibration, noise and GUI/headless checks pending |
-| 60-second limit, early clearance, robot remains inside | PARTIAL | Fixed crossing verified, generated episode termination tests pending |
+| 2 m arena, four 0.30 m gaps, central 0.80/0.50/0.05 m T, north-west light | PASS | Generated world, physical tests and viewport |
+| Random robot position and heading, circular differential drive, stock radius justified | PASS | Seeded tests and stock footprint discussion above |
+| 3–7 randomly placed 0.05 m buckets and repeatable environments | PASS | Placement sweep and full-worker repeats |
+| Eight IR, two front lights, bucket sensor; noisy sensors and motors | PASS | Camera ordering, front-light contrast and noisy paired reset |
+| 60-second limit, early clearance, robot remains inside | PASS | Randomized timeouts, fixed clearance and boundary guard |
 | Task 1 · ANN architecture, genotype size/range, mapping figure, memory discussion | NOT STARTED | Implement and check ANN using onboard observations |
 | Task 2 · Normalized fitness, partial completion, aggregation, at least two exploit checks | NOT STARTED | Implement obstacle-aware shaping and verify constructed episodes |
 | Task 3 · Parent and survivor selection, pressure, crossover comparison and competing conventions | NOT STARTED | Implement and compare matched runs |

@@ -76,6 +76,22 @@ position checks use the Webots Supervisor API solely to measure the trial.
 This driving routine is a physics test. The next assignment stage adds
 randomised layouts and evaluates an evolved ANN through the robot's sensors.
 
+## Generated assignment episodes
+
+With the same simulator and assets, run a seeded headless episode and save
+measurements, including a trajectory and observations.
+
+```sh
+python scripts/evaluate.py --mode full --policy stop --seeds 42 17 --trace \
+  --output results/layout-check.jsonl
+PYTHONPATH=src TEST_WEBOTS=1 python -m unittest discover -s tests -v
+```
+
+Use `--mode fixed --policy straight-baseline` for a physical push check.
+Add `--gui --pause` with one seed for a graphical run that stays open at
+the end. The other curriculum mode, `single`, randomizes a single bucket
+and the robot pose. Each evaluation accepts a separate `--noise-seed`.
+
 See the [development status](docs/DEVELOPMENT_STATUS.md) for measured results,
 evidence, and the task-sheet requirements.
 

@@ -1,0 +1,15 @@
+test_camera_preserves_left_center_right_order (test_simulation.SimulationTest)
+Check isolated orange patches and reject bright neutral and red pixels. ... ok
+test_crossing_uses_bucket_clearance_at_boundary (test_simulation.SimulationTest)
+Check each gap, clipping at the crossing point and rejecting recrossing inward. ... ok
+test_lookup_calibration_is_preserved (test_simulation.SimulationTest)
+Remove sensor lookup noise while retaining measured scale points. ... ok
+test_seeded_layouts_have_clearance (test_simulation.SimulationTest)
+Exercise bucket counts, geometry, and bounded sampling across seeds. ... ok
+test_physical_reset_and_sensors (test_webots.WebotsTest)
+Repeat a noisy push around a randomized episode in the same worker. ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 15.721s
+
+OK
