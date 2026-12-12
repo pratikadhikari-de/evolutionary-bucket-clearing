@@ -18,6 +18,7 @@ SOURCES = (
     "results/deadline-config.json", "results/final-study.log",
     "results/FINAL_EXPERIMENT_SUMMARY.md", "results/final/**/*", "results/held-out/**/*",
     "results/figures/**/*", "results/scenarios/**/*", "results/tuning/**/*",
+    "results/verification/*.log",
     "results/phase-e/benchmark/workers-*.json", "results/phase-e/benchmark.log",
     "results/phase-e/curriculum/generations/*.json", "results/phase-e/curriculum/manifest.json",
     "results/phase-b/randomized-worker.jpg", "results/phase-b/full-repeated.jsonl",

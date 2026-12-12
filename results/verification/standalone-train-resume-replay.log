@@ -1,0 +1,4 @@
+/tmp/evo-submission-train.GHJzUT
+00 fixed  max F=0.0000 selected R=0.000 validation R=0.0 36.76s
+01 fixed  max F=0.0000 selected R=0.000 validation R=0.0 58.65s
+seed 123: 0/1 removed, timeout, 60.000s simulated, 7.350s wall-clock

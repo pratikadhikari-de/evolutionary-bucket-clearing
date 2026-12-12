@@ -70,11 +70,12 @@ def records(directories):
 
 
 def csv_file(path, rows):
-    """Write a scalar metrics table of the same fields for each episode or generation."""
+    """Write metrics with blank cells for fields missing from older checkpoints."""
     if not rows:
         return
+    fields = list(dict.fromkeys(key for row in rows for key in row))
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -140,7 +141,7 @@ def pair_comparison(runs, output):
 def tuning_figures(path, output):
     """Compare the preregistered sigma pilots on the common validation set."""
     if not (path / "summary.json").exists():
-        runs = records(path.glob("sigma-*"))
+        runs = records(sorted(path.glob("sigma-*")))
         if runs:
             fig, (training, validation) = plt.subplots(1, 2, figsize=(7.6, 3.6), layout="constrained")
             table = []

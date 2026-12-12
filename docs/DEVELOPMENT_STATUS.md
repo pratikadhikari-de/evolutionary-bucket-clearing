@@ -309,6 +309,16 @@ has four rendered frames. Its virtual-display replay stopped after a
 socket timeout, and the complete trajectory is from the measured
 headless episode with the same genome and seeds.
 
+The standalone crossover smoke run saved generation 1, resumed to
+generation 2 and loaded its saved genome in an additional seeded Webots
+episode. That controller timed out at 60 simulated seconds with 0 of 1
+removed. [Physical test and training logs](../results/verification/).
+
+The final ZIP check exposed a mismatch when exporting mixed-version pilot
+checkpoints. The CSV exporter now retains fields added in later records
+and leaves older cells blank. A regression test covers this case.
+Tuning figure order is deterministic by sigma directory.
+
 ## Task-sheet traceability
 
 | Requirement | Status | Evidence or open work |
