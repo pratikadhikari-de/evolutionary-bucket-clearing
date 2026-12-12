@@ -234,6 +234,27 @@ python scripts/evaluate.py --mode fixed --genome results/scenarios/tuning-fixed/
   --image results/scenarios/tuning-fixed/webots.jpg --output results/scenarios/tuning-fixed/replay.json
 ```
 
+## Second matched seed and validation freeze
+
+The seed 37 mutation and crossover runs reached four checkpoints apiece.
+The [frozen test selection](../results/held-out/frozen.json) was written
+before the test set was opened. It selected the seed 37 genome from each
+configuration using the full-layout validation panels. Six planned runs
+were incomplete when the selection was frozen. The freeze schedules ten
+predefined layouts for each selected genome.
+
+The [graphical wall-contact replay](../results/scenarios/wall-timeout/)
+recorded 0 of 7 buckets removed at 60 simulated seconds, with 93 contact
+events and no boundary violation. Opposite wheel commands occurred in 198
+of 314 recorded samples (63.1%). The robot travelled across the arena in
+this episode. The held-out analysis measures persistent turning separately.
+
+```sh
+python scripts/held_out.py --study results/final --output results/held-out --allow-partial --freeze-only
+python scripts/plots.py --replay results/scenarios/wall-timeout/replay.json \
+  --output results/scenarios/wall-timeout/figures
+```
+
 ## Task-sheet traceability
 
 | Requirement | Status | Evidence or open work |

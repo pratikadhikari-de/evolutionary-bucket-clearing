@@ -1,6 +1,6 @@
 # Graphical Webots evidence
 
-The images below are actual Webots viewport exports. The two replays use
+The images below are actual Webots viewport exports. The replays use
 saved ANN genomes and physical actuation. The image times and poses are
 recorded alongside the raw observations, wheel commands and collection events.
 
@@ -8,6 +8,7 @@ recorded alongside the raw observations, wheel commands and collection events.
 |---|---|---:|---:|---:|---:|
 | [Evolved fixed-layout success](tuning-fixed/sequence/replay.json) | 376851 / 1535838 | 1 of 1, 100% | 6.048 s, clearance | 0 | 11 |
 | [Evolved full-layout partial collection](full-training-partial/replay.json) | 701336 / 1371451 | 1 of 7, 14.29% | 8.064 s, boundary | 1 | 6 |
+| [Full-layout wall-contact failure](wall-timeout/replay.json) | 996653 / 1681161 | 0 of 7, 0% | 60.000 s, time limit | 0 | 93 |
 
 ## Fixed-layout success
 
@@ -43,7 +44,7 @@ no rank in the held-out distribution.
 
 | Time | Photograph | Observed state |
 |---:|---|---|
-| 0 s | [Full arena and seven seeded buckets](full-training-partial/frame-0000.jpg) | North and east gaps, light and T-wall visible alongside the starting arrangement |
+| 0 s | [Full arena and seven seeded buckets](full-training-partial/frame-0000.jpg) | Four gaps, light and T-wall visible alongside the starting arrangement |
 | 2.400 s | [Early movement](full-training-partial/frame-0050.jpg) | All buckets at their initial positions |
 | 4.800 s | [Approach to bucket 2](full-training-partial/frame-0100.jpg) | Robot centre roughly 0.123 m from bucket centre |
 | 7.200 s | [Physical push at north gap](full-training-partial/frame-0150.jpg) | Bucket centre y=0.999 m, 0.048 s before the measured crossing |
@@ -57,4 +58,32 @@ and [sensor and wheel traces](full-training-partial/figures/sensors-replay.pdf).
 python scripts/evaluate.py --mode full --seeds 701336 --noise-seed 1371451 \
   --gui --pause --trace --genome results/scenarios/full-training-partial/genome.json \
   --output /tmp/full-replay.json
+```
+
+## Full-layout wall-contact failure
+
+The mutation-only seed 23 genome is from generation 4, member 7. The
+robot centre moved from (0.144, 0.138) m to (0.907, −0.878) m before
+the time limit. Wheels were commanded in opposite directions in 198 of
+314 recorded samples (63.1%). This episode includes both travel and
+turning. It had 93 separate contact events and no collection. The contact
+counter does not identify the struck object. This training case has no
+rank in the held-out distribution.
+
+| Time | Photograph | Observed robot centre |
+|---:|---|---|
+| 0 s | [Initial arena](wall-timeout/frame-0000.jpg) | (0.144, 0.138) m |
+| 9.984 s | [Near the central obstacle](wall-timeout/frame-0208.jpg) | (0.232, 0.065) m |
+| 30.000 s | [Near the south wall](wall-timeout/frame-0625.jpg) | (0.340, −0.708) m |
+| 50.016 s | [Near the southeast corner](wall-timeout/frame-1042.jpg) | (0.883, −0.880) m |
+| 60.000 s | [Timeout with all buckets inside](wall-timeout/final.jpg) | (0.907, −0.878) m |
+
+[Saved genome](wall-timeout/genome.json),
+[robot and bucket trajectories](wall-timeout/figures/trajectory-replay.pdf)
+and [sensor and wheel traces](wall-timeout/figures/sensors-replay.pdf).
+
+```sh
+python scripts/evaluate.py --mode full --seeds 996653 --noise-seed 1681161 \
+  --gui --pause --trace --genome results/scenarios/wall-timeout/genome.json \
+  --output /tmp/wall-timeout-replay.json
 ```

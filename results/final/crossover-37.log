@@ -1,0 +1,6 @@
+Webots timeout in /media/pratik/ssd_linux/evolutionary-bucket-clearing/results/final/crossover-37/workers-from-000/worker-07.log for fixed environment=668751 noise=1512752; retrying once with a fresh process
+Webots failed twice for fixed environment=668751 noise=1512752; recording a missing measurement
+00 fixed  max F=1.0000 selected R=1.000 validation R=0.0 107.36s
+01 single max F=0.0000 selected R=0.000 validation R=0.0 30.29s
+02 full   max F=0.0000 selected R=0.000 validation R=0.0 43.48s
+03 full   max F=0.0000 selected R=0.000 validation R=0.0 25.73s
