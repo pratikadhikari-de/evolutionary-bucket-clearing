@@ -1,0 +1,5 @@
+1 workers: 437 episodes/h, median episode 9.40 s, 0.57 GiB RSS, 24/24 exact reference matches
+2 workers: 829 episodes/h, median episode 10.40 s, 1.12 GiB RSS, 24/24 exact reference matches
+4 workers: 1254 episodes/h, median episode 12.52 s, 2.28 GiB RSS, 24/24 exact reference matches
+6 workers: 1926 episodes/h, median episode 10.24 s, 3.37 GiB RSS, 24/24 exact reference matches
+8 workers: 2539 episodes/h, median episode 9.35 s, 4.50 GiB RSS, 24/24 exact reference matches

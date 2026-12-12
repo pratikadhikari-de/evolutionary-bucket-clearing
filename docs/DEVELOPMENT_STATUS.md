@@ -147,6 +147,45 @@ progress. The randomized continuation, tuning and matched final runs remain.
 [Independent Phase B review](submission/REVIEW_PHASE_B.md) ·
 [Phase C/D CI](https://github.com/pratikadhikari-de/evolutionary-bucket-clearing/actions/runs/49026621370)
 
+### Worker scaling and final budget
+
+The same physical workload of 24 noisy full-layout episodes was evaluated at
+each worker count. At every count, all 24 cases matched the one-worker reference
+exactly after removing timing fields, including all 16 traced witness repeats.
+
+| Workers | Episodes/h | Median episode (s) | Peak RSS (GiB) | Batch wall (s) |
+|---:|---:|---:|---:|---:|
+| 1 | 437 | 9.40 | 0.57 | 197.71 |
+| 2 | 829 | 10.40 | 1.12 | 104.21 |
+| 4 | 1,254 | 12.52 | 2.28 | 68.90 |
+| 6 | 1,926 | 10.24 | 3.37 | 44.85 |
+| 8 | 2,539 | 9.35 | 4.50 | 34.03 |
+
+Eight workers gave the highest tested throughput, 36.48 aggregate simulated
+seconds per wall-clock second. The batch consumed 292.17 process-tree CPU
+seconds. Python camera feature extraction took 6.22 summed worker-seconds and
+ANN inference 0.63. Full Webots rendering and physics are covered by total
+episode timing. The five timed batches used 449.69 wall-clock seconds and
+1,325.94 process-tree CPU seconds. Startup added 63.31 wall-clock seconds.
+
+The configured final budget is 4,800 training episodes and 750 full validation
+episodes, split over two matched variants with five seeds each. It uses 16
+genomes, two episodes per genome, and 15 generations across the three curriculum
+stages. This projects 2.19 h of batch work at the eight-worker rate, plus startup,
+generation barriers, analysis and test time. The 200 planned held-out episodes
+are separate. The first tuning job completed two generations before a socket
+timeout. A retry now restarts just the affected worker once with the original
+inputs. Atomic generation recovery retains prior completed results.
+
+```sh
+.venv/bin/python scripts/benchmark.py --output results/phase-e/benchmark --workers 1 2 4 6 8
+.venv/bin/python scripts/plots.py --output results/phase-e/benchmark-figures --benchmark results/phase-e/benchmark
+```
+
+[Benchmark JSON records](../results/phase-e/benchmark/) ·
+[Throughput plot](../results/phase-e/benchmark-figures/compute.pdf) ·
+[Measured throughput CSV](../results/phase-e/benchmark-figures/benchmark.csv)
+
 ## Task-sheet traceability
 
 | Requirement | Status | Evidence or open work |

@@ -2,6 +2,9 @@
 
 Source: Tasksheet_1_EvoRob_WS26.pdf, pp. 1–6, supplied by the student. Status is an initial remote-source inspection at 3e4553840db9f1ed34b6292ab71062acebd3f57c, not a physical test of the latest local work.
 
+The current verified implementation and experimental status is in
+[Development Status](../DEVELOPMENT_STATUS.md).
+
 | ID | Assignment requirement | Initial status | Evidence required to mark PASS |
 |---|---|---|---|
 | ENV-01 | Square arena, outer gaps, NW light, central T | PARTIAL | World and visual/headless receipts; preserve structural elements |

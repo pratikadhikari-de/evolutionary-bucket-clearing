@@ -2,10 +2,12 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
+from functools import partial
 import hashlib
 import json
 import os
 from pathlib import Path
+import sys
 from tempfile import NamedTemporaryFile
 
 import numpy as np
@@ -55,30 +57,53 @@ class Evaluators:
     def __enter__(self):
         """Open isolated workers and create a small dispatch thread pool."""
         with ExitStack() as opening:
+            for slot, worker in enumerate(self.workers):
+                worker.__enter__()
+                opening.push(partial(self.close_worker, slot))
             self.executor = opening.enter_context(ThreadPoolExecutor(max_workers=len(self.workers)))
-            for worker in self.workers:
-                opening.enter_context(worker)
             self.stack = opening.pop_all()
         return self
+
+    def close_worker(self, slot, *exc):
+        """Close the current Webots process assigned to one worker slot."""
+        self.workers[slot].__exit__(*exc)
 
     def __exit__(self, *exc):
         """Release Webots processes even when one episode fails."""
         return self.stack.__exit__(*exc)
 
+    def evaluate(self, slot, episode):
+        """Retry one timed-out episode from its original seeds on a fresh Webots process."""
+        worker = self.workers[slot]
+        try:
+            return worker.evaluate(episode)
+        except TimeoutError:
+            print(f"Webots timeout in {worker.log} for {episode['mode']} "
+                  f"environment={episode['environment_seed']} noise={episode['noise_seed']}; "
+                  "retrying once with a fresh process", file=sys.stderr, flush=True)
+            self.close_worker(slot, *sys.exc_info())
+        log = worker.log.with_name(f"{worker.log.stem}-retry.log")
+        fresh = Worker(log, config_path=worker.config_path)
+        self.workers[slot] = fresh
+        fresh.__enter__()
+        result = fresh.evaluate(episode)
+        result["worker_retries"] = 1
+        return result
+
     def run(self, requests):
         """Return scored results in the input order regardless of run times."""
-        def batch(worker, indices):
+        def batch(slot, indices):
             """Query one worker sequentially and retain original task indices."""
             results = []
             for index in indices:
-                result = worker.evaluate(requests[index])
+                result = self.evaluate(slot, requests[index])
                 result["request"].pop("genome")
                 result.update(score_episode(result, self.distance, self.settings))
                 results.append((index, result))
             return results
 
-        jobs = [self.executor.submit(batch, worker, range(slot, len(requests), len(self.workers)))
-                for slot, worker in enumerate(self.workers) if slot < len(requests)]
+        jobs = [self.executor.submit(batch, slot, range(slot, len(requests), len(self.workers)))
+                for slot in range(min(len(self.workers), len(requests)))]
         results = [None] * len(requests)
         for job in jobs:
             for index, result in job.result():

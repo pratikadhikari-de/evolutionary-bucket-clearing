@@ -1,12 +1,17 @@
 """Verify exact ranking, paired schedules and stable real-valued operators."""
 
 from argparse import Namespace
+import contextlib
+from io import StringIO
+from pathlib import Path
 import unittest
+from unittest.mock import Mock, patch
 
 import numpy as np
 
 from bucket_robot.arena import load_config
 from bucket_robot.evolution import initialize_population, next_population, random_streams, ranking
+from bucket_robot.experiment import Evaluators
 from scripts.train import plan_run
 
 
@@ -73,3 +78,26 @@ class EvolutionTest(unittest.TestCase):
         self.assertEqual(len(seeds), 2 * len(mutation["generations"]) * config["evolution"]["episodes_per_genome"])
         self.assertTrue(seeds.isdisjoint(seed for pair in config["evolution"]["validation_pairs"] for seed in pair))
         self.assertLess(max(seeds), config["evolution"]["held_out_seed_base"])
+
+    def test_worker_timeout_reuses_identical_episode_once(self):
+        """Replace only the failed worker and preserve all inputs on retry."""
+        config = load_config()
+        pool = Evaluators(1, Path("/tmp"), Path("test-config.json"), config)
+        original = Mock(log=Path("worker-00.log"), config_path=Path("test-config.json"))
+        original.evaluate.side_effect = TimeoutError
+        pool.workers[0] = original
+        episode = {"mode": "full", "environment_seed": 1, "noise_seed": 2}
+        with patch("bucket_robot.experiment.Worker") as instantiate:
+            with patch.object(pool, "close_worker") as close:
+                with contextlib.redirect_stderr(StringIO()) as log:
+                    replacement = instantiate.return_value
+                    replacement.evaluate.return_value = {"removed_buckets": 1}
+                    result = pool.evaluate(0, episode)
+        self.assertIn("environment=1 noise=2", log.getvalue())
+        close.assert_called_once()
+        self.assertEqual(close.call_args.args[0], 0)
+        instantiate.assert_called_once_with(Path("worker-00-retry.log"), config_path=original.config_path)
+        original.evaluate.assert_called_once_with(episode)
+        replacement.evaluate.assert_called_once_with(episode)
+        self.assertIs(pool.workers[0], replacement)
+        self.assertEqual(result, {"removed_buckets": 1, "worker_retries": 1})

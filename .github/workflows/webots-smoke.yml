@@ -98,6 +98,6 @@ jobs:
       - name: Install report build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends latexmk texlive-latex-extra texlive-pictures texlive-publishers
-      - name: Compile the public IEEEtran report
+          sudo apt-get install -y --no-install-recommends latexmk lmodern texlive-fonts-recommended texlive-latex-extra texlive-pictures
+      - name: Compile the public assignment report
         run: bash scripts/build_report.sh --public

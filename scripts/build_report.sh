@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compile the IEEEtran report for public review or private student submission.
+# Compile the assignment report for public review or private student submission.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

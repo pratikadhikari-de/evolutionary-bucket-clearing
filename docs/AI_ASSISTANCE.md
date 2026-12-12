@@ -16,5 +16,7 @@ Review checkpoints for the core implementation will cover the forward pass and
 genome mapping by hand, fitness for a constructed bucket episode, and one
 generation's selection, reproduction and validation. Each team member should
 explain where ground truth enters and reproduce a saved trial. Record actual
-review and authorship here when confirmed. No student implementation,
-contributions, or sign-off have been confirmed in this session.
+review and authorship here when confirmed. Pratik Adhikari confirmed that he is
+the sole student contributor. Specific student implementation or analysis
+contributions, instructor approval for an individual submission, and the core
+code review remain to be confirmed.
