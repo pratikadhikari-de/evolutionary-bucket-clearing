@@ -1,0 +1,180 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,tabularx,graphicx,xcolor,tikz}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{positioning,arrows.meta}
+\definecolor{navy}{HTML}{18364A}
+\definecolor{pending}{HTML}{9A4A16}
+\newcommand{\todo}[1]{\par\smallskip\noindent\textcolor{pending}{\textbf{PENDING:} #1}\par\smallskip}
+\newcommand{\candidate}{\textbf{Proposed design (verify against final code).} }
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{document}
+{\color{navy}\large Hochschule Bonn-Rhein-Sieg \hfill Winter semester 2026\par}
+\vspace{12mm}
+{\color{navy}\Huge\bfseries Evolving a Neural Controller for a Bucket-Clearing Robot\par}
+\vspace{3mm}
+{\Large Evolutionary Robotics -- Task Sheet 1\par}
+\vspace{8mm}
+\textbf{Working report draft -- not ready for submission.}
+This version separates inspected source code from proposed methods and unmeasured results.
+\textbf{Team:} \textit{PENDING (2--3 members).}
+\textbf{Implementation revision:} \texttt{3e45538} (baseline inspection, not final experiment revision).
+\section*{Abstract}
+The task is to evolve neural-network weights for a differential-drive robot that physically pushes randomly placed buckets through openings in a walled arena. The evaluation must compare evolution with and without crossover under controlled stochastic conditions. The stock Webots e-puck and a deterministic single-push world provide an existing physics baseline. The intended study uses seeded layouts, noisy observations and wheel commands, a normalized collection objective and a small evolutionary algorithm. No evolved performance is established in this draft.
+\todo{Replace with actual methods, independent run count, held-out performance, and main limitations after experiments.}
+\tableofcontents
+\newpage
+\section{Problem and simulation environment}
+The arena is square with outer walls, openings, a fixed central T-shaped wall and a corner light. A robot must stay inside while buckets leave through openings. The episode ends on clearance or timeout; a robot boundary violation is an explicit failure condition in the proposed implementation.
+\begin{center}
+\begin{tikzpicture}[scale=2.1]
+\fill[navy!5] (-1,-1) rectangle (1,1);
+\foreach \s in {-1,1}{
+\draw[navy,very thick] (-1,\s)--(-.15,\s) (.15,\s)--(1,\s);
+\draw[navy,very thick] (\s,-1)--(\s,-.15) (\s,.15)--(\s,1);}
+\fill[navy!65] (-.4,.225) rectangle (.4,.275);
+\fill[navy!65] (-.025,-.275) rectangle (.025,.225);
+\fill[orange] (-.95,.95) circle (.045);
+\fill[orange!80!brown] (.78,0) circle (.05);
+\draw[blue!70!black,thick,fill=white] (.56,0) circle (.037);
+\draw[-{Stealth},thick] (.63,0)--(.72,0);
+\draw[-{Stealth},thick] (.85,0)--(1.12,0);
+\node[anchor=west,font=\small] at (1.14,0){east gap};
+\node[anchor=west,font=\small] at (-.9,.85){light};
+\end{tikzpicture}
+
+{\small Figure 1. Schematic of the inspected fixed single-push world; not a simulator capture.}
+\end{center}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule Element & Assignment default & Inspected baseline source\\ \midrule
+Arena / gaps & 2 m square; four 0.30 m gaps & Same; 2.4 m floor apron\\
+Central T & 0.8 m bar; 0.5 m stem; 0.05 m thick & Same\\
+Bucket & 0.05 m radius; random 3--7 & One fixed bucket\\
+Robot & Circular; radius 0.08 m & Stock e-puck; conservative footprint 0.04 m\\
+Episode & 60 s & Smoke timeout 12 s; fixed wheels at 3 rad/s\\
+Physics & Collisions and pushing & Webots R2025a; 16 ms step, seed 42\\ \bottomrule
+\end{tabularx}
+The smaller stock robot is a deliberate baseline reuse choice that changes manoeuvrability; final experiments must document the radius and its consequences. The inspected smoke controller checks positions and stops after the bucket centre passes the east opening or the robot footprint violates the boundary. It is not a learned policy.
+\todo{Insert actual simulator image, final geometry, sensor calibration, noise, reset and baseline receipts.}
+\newpage
+\section{Task 1: Genotype and phenotype}
+\candidate Use eight IR readings, two front light readings and three bucket-detection features from the left, centre and right camera regions. Normalized input $\mathbf{x}\in\mathbb R^{13}$ is mapped to two motor commands by a feedforward ANN:
+\[
+\mathbf h=\tanh(W_1\mathbf x+\mathbf b_1),\qquad
+\mathbf u=\tanh(W_2\mathbf h+\mathbf b_2).
+\]
+For $I$ inputs, $H$ hidden neurons and $O$ outputs, the real-valued genome has
+\[
+L=IH+H+HO+O.
+\]
+At $I=13,H=8,O=2$, $L=130$. A proposed decoding order is row-major $W_1$, $\mathbf b_1$, $W_2$, $\mathbf b_2$, with shapes $8\times13$, $8$, $2\times8$, $2$.
+\begin{center}
+\begin{tikzpicture}[n/.style={draw=navy,rounded corners=2pt,align=center,minimum height=9mm,font=\small},>=Stealth]
+\node[n] (a){13 inputs};\node[n,right=9mm of a] (b){8 hidden\\tanh};\node[n,right=9mm of b] (c){2 outputs\\tanh};
+\draw[->] (a)--(b);\draw[->] (b)--(c);
+\node[n,below=9mm of b] (g){Genome: $104+8+16+2=130$};
+\draw[->] (g)--(b);
+\end{tikzpicture}
+
+{\small Figure 2. Candidate ANN and genome layout.}
+\end{center}
+The output $u_j$ is multiplied by the motor speed limit, perturbed by motor noise and clamped. Sensor noise is applied before inference, with realistic magnitudes to be established. The policy must receive onboard observations only, not Supervisor coordinates or path-planning commands. A feedforward architecture reduces search dimensionality compared with recurrence, but cannot explicitly remember a lost bucket or earlier orientation.
+\todo{Confirm input units, sensor ordering, actual topology, gene range and initialization, noise parameters, row ordering, wheel scaling and an independently checked numerical example. Explain why alternatives were rejected.}
+\section{Task 2: Fitness}
+\candidate Let $N$ be the initial bucket count and $C$ the number validly removed. Use $R=C/N$ as the primary objective. For each unremoved bucket define net progress
+\[
+p_i=\operatorname{clip}\left(\frac{d_i(0)-d_i(T)}{\max(d_i(0),\epsilon)},-1,1\right),\quad
+P=\frac1N\sum_{i\ \mathrm{unremoved}}p_i.
+\]
+One candidate fitness for safe episodes is $F=R+0.10P$; a boundary violation receives an explicit negative override. Average scores over shared seeded episodes. Do not treat the candidate coefficient as a tuned value.
+\newpage
+Straight-line Euclidean and Manhattan distances can underestimate detours around the T-wall. An obstacle-aware field can instead approximate the shortest collision-free distance for a bucket centre to a feasible opening, with walls inflated by the bucket radius. This field is for scoring, not action selection. It ignores robot reachability and interactions with other buckets, so it remains a shaping heuristic rather than a proof that a push is possible.
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule Potential exploit & Proposed defence\\ \midrule
+Spinning / wall-following & No reward for robot travel alone\\
+Repeated back-and-forth pushes & Net progress, not accumulated travel\\
+Leaving arena & Explicit failure; negative override\\
+Duplicate collection & Unique bucket IDs and valid crossing events\\
+Blocked straight path & Obstacle-aware distance field, if used\\ \bottomrule
+\end{tabularx}
+\todo{Insert exact implemented formula, coefficients, aggregation and distance definition; verify ordering and exploit tests against code. Discuss trade-offs if shaping can outrank collection across episodes.}
+\section{Tasks 3--5: Evolutionary algorithm}
+\candidate Tournament parent selection of size three and generational replacement with one elite offer a small implementation and adjustable selection pressure. The elite is re-evaluated on the next generation's common episode seeds. For each non-elite offspring, apply arithmetic crossover with probability $p_c$:
+\[
+g'_j=\alpha g^a_j+(1-\alpha)g^b_j,\qquad
+g''_j=\operatorname{clip}(g'_j+\eta_j,g_{\min},g_{\max}),
+\]
+where $\eta_j\sim\mathcal N(0,\sigma^2)$ with probability $p_m$, and zero otherwise. Hidden-neuron permutations can make functionally equivalent networks incompatible under index-wise crossover; compare $p_c=0$ against a nonzero $p_c$ rather than assuming improvement.
+\begin{center}
+\begin{tikzpicture}[b/.style={draw=navy,rounded corners=2pt,align=center,font=\small,minimum height=10mm},>=Stealth]
+\node[b] (p){Population};\node[b,right=5mm of p] (e){Evaluate};\node[b,right=5mm of e] (s){Select};\node[b,right=5mm of s] (v){Variation};
+\draw[->] (p)--(e);\draw[->] (e)--(s);\draw[->] (s)--(v);
+\draw[->] (v.south)--++(0,-.4)-|(p.south);
+\end{tikzpicture}
+
+{\small Figure 3. Candidate evolutionary loop.}
+\end{center}
+\begin{verbatim}
+initialize population and independent RNG streams
+for each evaluated generation:
+    evaluate all genomes on the common episode seeds
+    record best and mean fitness; validate as scheduled
+    retain elite; fill remaining slots by selection and variation
+    checkpoint population, RNG state and records
+return controller selected by validation, not held-out test data
+\end{verbatim}
+\newpage
+\section{Hyperparameters and experimental design}
+The following are proposed pilot settings, not measured optima. All final settings must correspond to the checked experiment configuration.
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule Parameter & Candidate & Final evidence\\ \midrule
+Population / generations & 16--32 / 15--50 & PENDING\\
+Episodes per genome & 2--3 & PENDING\\
+Hidden width & 8 & PENDING\\
+Tournament / elites & 3 / 1 & PENDING\\
+Crossover probability & 0 versus 0.50 & PENDING\\
+Mutation probability & 0.05 per gene & PENDING\\
+Mutation scale $\sigma$ & 0.10, 0.20, 0.40 pilot & PENDING\\
+Episode limit & 60 simulated s & PENDING\\ \bottomrule
+\end{tabularx}
+Use the same evaluation budget for both configurations. For population $M$, $G$ evaluated generations and $K$ episodes per genotype, ten final runs require $10MGK$ training episodes, excluding tuning, validation and testing. Measure real execution time, worker count and total compute. Use curriculum stages of fixed single-bucket, randomized single-bucket and full randomized multi-bucket trials. Document any reused genomes and the resulting budget.
+\todo{Insert tuning table/plots, selected final values, seeds, actual curriculum and compute. Label untuned settings honestly.}
+\section{Task 6: Results and analysis}
+Select controllers on validation data before held-out evaluation. Maintain five independent evolution seeds for each crossover configuration. Plot the per-generation best and population mean averaged across seeds with standard deviation or interquartile spread. Evaluate the selected best on at least five unseen environments; keep all trial records, including timeouts and boundary violations. Report completion times only for full clearance and identify the denominator and incomplete episodes separately.
+\todo{Insert actual learning curves, held-out removal and time box plots, sample sizes, selected genome IDs, and run manifest paths. No numeric outcome is established in this draft.}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule Metric & Mutation only & With crossover\\ \midrule
+Independent final runs & PENDING & PENDING\\
+Training episodes & PENDING & PENDING\\
+Held-out removal distribution & PENDING & PENDING\\
+Full-clearance count & PENDING & PENDING\\
+Completion time distribution & PENDING & PENDING\\ \bottomrule
+\end{tabularx}
+\newpage
+\section{Task 7: Success scenarios and discussion}
+Identify three distinct, representative successful episodes with recorded runs or trajectory plots, replayable seeds, buckets removed and time. Report where each lies in the test-set distribution. Do not substitute a fixed-wheel smoke run for an evolved-controller success.
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule Scenario & Evidence & Observed behaviour\\ \midrule
+Multiple buckets & PENDING & PENDING\\
+Corner manoeuvre or another distinct success & PENDING & PENDING\\
+Unseen start/layout & PENDING & PENDING\\ \bottomrule
+\end{tabularx}
+\todo{Insert actual replay commands, plots, seed IDs, genome IDs, clearance counts, elapsed time and distribution position.}
+Analyse behaviour using robot and bucket trajectories, sensor signals and observed interactions with the light and T-wall. Do not infer use of a light cue solely from a path; a targeted observation or ablation provides stronger evidence. Discuss failed episodes, the stock robot's size, limited network memory, sensor ambiguity and the computational budget where relevant.
+\todo{Insert measured failure cases and limitations; distinguish confirmed mechanisms from hypotheses.}
+\section{Reproducibility and declarations}
+Record the final Git revision, pinned dependencies, setup, full evolution command, saved-genome evaluation, graphical replay, plot regeneration and report build. Include configuration, raw logs, best genomes and all seed sets.
+\todo{Insert commands verified on a clean checkout, artifact paths, measured runtime and any CI receipts.}
+\textbf{AI assistance.} This report framework, initial candidate explanations and review checklist were AI-assisted. The final declaration must identify the actual AI-assisted code, documentation and experiments, and student review. The assignment requires every team member to explain AI-generated code and why it was chosen.
+\todo{Complete the real AI-assistance log and each team member's actual contribution and review.}
+\section*{References}
+\begin{enumerate}
+\item Evolutionary Robotics, Task Sheet 1: Evolving a Neural Controller for a Bucket-Clearing Robot, WS 2026, pp. 1--6 (course material).
+\item Cyberbotics, Webots R2025a and e-puck example, upstream revision \texttt{c6793d8}, \url{https://github.com/cyberbotics/webots}.
+\item Project repository, \url{https://github.com/pratikadhikari-de/evolutionary-bucket-clearing}.
+\end{enumerate}
+\todo{Add references for actual reused libraries, algorithms, models and design decisions. Confirm licensing and citations.}
+\end{document}
