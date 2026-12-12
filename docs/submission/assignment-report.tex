@@ -33,14 +33,36 @@ Semester: & Winter Semester 2026/27
 \end{titlepage}
 \setcounter{page}{1}
 \section{Problem and environment description}
-The objective is to evolve an artificial neural network (ANN) that controls a differential-drive robot and pushes randomly distributed buckets out of a square arena. The robot must stay inside the arena. Network parameters are to be obtained by evolutionary search, not gradient descent. The environment and experimental requirements follow the course task sheet~[1].
+\subsection{What the assignment is about}
+The purpose of this assignment is to understand how useful robot behaviour can emerge from evolutionary search. The task is to make a mobile robot push randomly placed buckets out of an arena. The difficult part is not writing a program that turns the wheels; it is finding a controller that can decide which movements to make from its own sensor readings, even when the initial situation changes.
 
-\subsection{Simulation environment}
-The implementation uses Webots R2025a and the existing Cyberbotics e-puck model~[2]. Webots simulates the wheels, contacts, friction and bucket motion. Reusing the stock robot avoids implementing an unvalidated physical model. Its body radius is approximately 0.037 m; a conservative 0.04 m radius is used for placement and boundary checks instead of the assignment default of 0.08 m. This gives the robot more clearance around obstacles and must be considered when interpreting results.
+In conventional programming, I could write rules such as ``if a bucket is visible, move towards it''. This might work in a simple arrangement, but more rules would be needed for obstacles, corners and exit gaps. In evolutionary robotics, the idea is instead to define a representation of possible controllers, a way to evaluate their behaviour, and a process that generates and selects new candidates. The assignment requires an artificial neural network (ANN) as the controller and an evolutionary algorithm (EA) to find its parameters, without gradient-based training~[1].
 
+I distinguish three parts of the problem: the simulated robot and environment, the ANN that controls the robot during an episode, and the evolutionary algorithm that changes the ANN between episodes. The ANN itself does not learn during an episode in this implementation. A candidate is tested, its performance is measured, and the EA uses this information to choose the next generation.
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[scale=2.0,>=Stealth]
+\begin{tikzpicture}[>=Stealth,b/.style={draw,rounded corners=2pt,align=center,minimum height=10mm,font=\small}]
+\node[b] (env){Environment\\Webots physics};
+\node[b,right=12mm of env] (ann){ANN policy\\sensor $\to$ wheels};
+\node[b,right=12mm of ann] (fit){Evaluation\\episode score};
+\node[b,below=12mm of ann] (ea){Evolutionary search\\select, vary, repeat};
+\draw[->] (env.north east) -- node[above,font=\scriptsize]{observations} (ann.north west);
+\draw[->] (ann.south west) -- node[below,font=\scriptsize]{actions} (env.south east);
+\draw[->] (env.north) -- ++(0,.55) -| (fit.north);
+\draw[->] (fit.south) |- (ea.east);
+\draw[->] (ea.north) -- node[right,font=\scriptsize]{new genome} (ann.south);
+\end{tikzpicture}
+\caption{The difference between the robot's control loop and the outer evolutionary loop. Ground truth is available to evaluation, not to the policy.}
+\end{figure}
+\subsection{The physical task}
+The arena has four gaps in its outer walls, a central T-shaped wall and a light in the north-west corner. There are normally three to seven buckets, with randomized non-overlapping positions and a randomized robot pose. The robot must stay inside and push buckets through the openings. The episode lasts at most 60 simulated seconds. A bucket counts when its centre crosses an opening with enough lateral clearance. The T-wall makes the task more than simple target seeking: a short straight line towards a gap may be blocked.
+
+\subsection{Simulator and geometry}
+I use Webots R2025a with the existing Cyberbotics e-puck model~[2]. This allows the study to focus on controller evolution rather than constructing a new physical robot model. Webots handles wheel motion, friction and collisions. The stock robot radius is approximately 0.037 m; the placement and boundary check use 0.04 m rather than the assignment default of 0.08 m. This deviation gives the robot more room around obstacles and should be considered when interpreting the results.
+\begin{figure}[H]
+\centering
+\IfFileExists{../../results/phase-b/randomized-worker.jpg}{\includegraphics[width=0.74\linewidth]{../../results/phase-b/randomized-worker.jpg}}{%
+\begin{tikzpicture}[scale=2.2,>=Stealth]
 \fill[gray!7] (-1,-1) rectangle (1,1);
 \foreach \s in {-1,1}{\draw[gray!85,very thick] (-1,\s)--(-.15,\s) (.15,\s)--(1,\s);\draw[gray!85,very thick] (\s,-1)--(\s,-.15) (\s,.15)--(\s,1);}
 \fill[gray!65] (-.4,.225) rectangle (.4,.275);
@@ -52,12 +74,12 @@ The implementation uses Webots R2025a and the existing Cyberbotics e-puck model~
 \node[anchor=west,font=\small] at (1.13,0){gap};
 \node[anchor=west,font=\small] at (-.9,.85){light};
 \node[font=\small] at (0,-1.15){2 m};
-\end{tikzpicture}
-\caption{Arena geometry and the fixed single-bucket diagnostic layout (schematic).}
+\end{tikzpicture}}
+\caption{Arena and the single-bucket diagnostic setup. The fixed layout is used to establish that the robot can physically push a bucket through a gap.}
 \end{figure}
 \begin{table}[H]
 \centering
-\caption{Simulation parameters.}
+\caption{Simulation settings.}
 \begin{tabularx}{\linewidth}{@{}lX@{}}
 \toprule Parameter & Value\\ \midrule
 Arena; openings & $2\times2$ m; four 0.30 m gaps\\
@@ -71,24 +93,28 @@ Episode duration & At most 60 simulated seconds\\
 Wheel speed limit & $\pm6.28$ rad/s\\ \bottomrule
 \end{tabularx}
 \end{table}
-Three environment modes are implemented: a fixed single bucket near a gap, a randomly placed single bucket and a full layout with 3--7 buckets. Seeded rejection sampling prevents overlaps with walls, obstacles and previously placed objects. Between episodes, the robot state is restored, buckets are replaced and physics is reset. A bucket counts once when its centre crosses a gap plane with sufficient lateral clearance. An episode ends on a robot boundary violation, complete clearance or timeout.
+The simulator supports three levels of difficulty: fixed single-bucket, randomized single-bucket and full multi-bucket layouts. Seeded rejection sampling prevents initial overlaps. Before every episode the robot state is restored, buckets are replaced and physics is reset. A bucket is counted only once. Boundary violations take precedence over successful termination.
 
-\subsection{Sensors and actuators}
-The network receives 13 features in the following order: eight proximity sensors (ps0--ps7), two front light sensors (ls7, ls0) and orange-pixel coverage in the left, centre and right thirds of a $48\times36$ camera image. Proximity readings are normalized using the calibrated range 67.19--4095; light readings use $1-r/4095$. Camera coverage is divided by 0.28. All features are clipped to $[0,1]$. Using colour detection distinguishes buckets from walls without providing object coordinates to the policy.
+\subsection{What the robot can observe and do}
+A policy is a function that converts observations into actions. Here the observations are eight proximity sensors (ps0--ps7), two front light sensors (ls7, ls0), and three values derived from a $48\times36$ camera image. The three camera features represent orange-pixel coverage in the left, centre and right parts of the image. They distinguish buckets from walls without providing global object coordinates. The light gives a potential orientation cue, but it does not directly tell the robot its position.
 
-Independent seeded Gaussian noise is added to the normalized observations (standard deviation 0.01) and wheel commands (0.06 rad/s). Commands are clipped to the configured motor limits. The upstream sensor lookup-table noise is disabled so that the episode seed controls the added noise. The Supervisor supplies ground truth for reset, scoring and measurement only, not for choosing wheel actions.
+Proximity is normalized using the calibrated range 67.19--4095, light uses $1-r/4095$, and camera coverage is divided by 0.28. All thirteen features are clipped to $[0,1]$. Independent seeded Gaussian noise is added to the observations (standard deviation 0.01 in normalized units) and wheel commands (0.06 rad/s). The derived e-puck model disables the original lookup-table noise so these perturbations are reproducible. The noise model is a starting approximation, not an experimentally calibrated model of a physical e-puck.
+
+The two actions are left and right wheel velocity. Equal positive speeds move the robot forward; equal negative speeds reverse it. Different speeds turn it. The ANN never receives the robot's true coordinates, bucket coordinates or a planned path. Those data are used by the Supervisor to reset and evaluate the simulation. This separation is important: otherwise I would be solving a different problem using information unavailable to the robot's sensors.
 
 \section{Genotype and genotype-to-phenotype mapping (Task 1)}
-A fixed feedforward network with 13 inputs, eight hidden neurons and two outputs maps sensor observations $\mathbf{x}$ to wheel velocities. Both layers use the hyperbolic tangent activation:
+\subsection{How a neural network becomes a robot controller}
+A neural network is useful here because its output changes continuously with its inputs. A neuron first forms a weighted sum of its inputs, adds a bias, and applies an activation function. The weights determine which sensor readings affect the output; the bias sets the neuron's response even when the inputs are zero. I use a fixed feedforward network with 13 inputs, eight hidden neurons and two outputs. Both computational layers use the hyperbolic tangent function:
 \begin{align*}
 \mathbf{h}&=\tanh(W_1\mathbf{x}+\mathbf{b}_1),\\
 \mathbf{u}&=v_{\max}\tanh(W_2\mathbf{h}+\mathbf{b}_2).
 \end{align*}
-The output $\mathbf{u}$ contains the left and right wheel speeds in rad/s before motor noise and clipping. Positive and negative outputs permit forward and reverse motion, and different wheel speeds permit turning.
+Here $\mathbf{x}$ is the observation vector and $\mathbf{u}$ contains the left and right wheel speeds in rad/s before noise and clipping. The range of $\tanh$ is $(-1,1)$, so multiplication by $v_{\max}=6.28$ converts each output into a valid nominal wheel velocity. The nonlinear hidden layer allows the controller to combine sensor information in ways that a single linear transformation cannot.
 
-For $I$ inputs, $H$ hidden neurons and $O$ outputs, the genotype length is
+\subsection{Encoding the parameters}
+The genotype is the data structure the evolutionary algorithm changes; the phenotype is the working controller obtained by decoding that data. In this assignment the genotype is a vector of real-valued weights and biases. For $I$ inputs, $H$ hidden neurons and $O$ outputs, its length is
 \[L=IH+H+HO+O.\]
-For $I=13$, $H=8$, $O=2$, this gives $104+8+16+2=130$ real-valued genes. The allowed range is $[-5,5]$. The configured initial Gaussian standard deviation is 0.55; its suitability requires evolutionary testing. The decoding order is row-major $W_1$, $\mathbf{b}_1$, $W_2$, $\mathbf{b}_2$.
+For $I=13$, $H=8$, $O=2$, the network has $104+8+16+2=130$ genes. Each gene is bounded by $[-5,5]$. The population is initialized from a centred Gaussian distribution with standard deviation 0.55 and clipped to these bounds. This makes many initial activations less saturated than using large uniformly distributed weights.
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[>=Stealth,b/.style={draw,rounded corners=2pt,align=center,minimum height=11mm,font=\small}]
@@ -97,87 +123,237 @@ For $I=13$, $H=8$, $O=2$, this gives $104+8+16+2=130$ real-valued genes. The all
 \node[b,below=9mm of h] (g){$W_1$: 104\quad $b_1$: 8\quad $W_2$: 16\quad $b_2$: 2};
 \draw[->] (g)--(h);
 \end{tikzpicture}
-\caption{ANN architecture and the ordered 130-gene representation.}
+\caption{Genome order and the ANN architecture. Matrices are stored row by row.}
 \end{figure}
-A small dense network limits the search space while allowing sensor interactions. A larger network would add weights and increase evaluation demands. Recurrence could retain information about a recently lost bucket, but adds parameters and internal state that must be reset. A feedforward controller was selected for simplicity; lack of memory may limit behaviour in visually ambiguous situations.
-
-\Needspace{8\baselineskip}
-\section{Fitness function (Task 2)}
-Let $N$ be the initial bucket count and $C$ the number of distinct valid removals. For each unremoved bucket $i$, use the obstacle-aware distance $d_i$ to a feasible exit at the beginning and end of the episode:
-\[p_i=\operatorname{clip}\left(\frac{d_i(0)-d_i(T)}{\max(d_i(0),\epsilon)},-1,1\right),\qquad P=\frac{1}{N}\sum_{i\,\mathrm{unremoved}}p_i.\]
-The implemented episode fitness is
-\[F=\begin{cases}-1 & \text{if the robot leaves the arena},\\ C/N+0.07P & \text{otherwise}.\end{cases}\]
-Here $\epsilon=10^{-6}$ m. Removed buckets contribute only through $C/N$; the normalization allows comparison between layouts of different sizes. For a fixed $N\leq7$, one additional removal outweighs the maximum possible shaping difference because $0.07(2N-1)<1$. This does not establish priority across averages of different layouts; the final population-ranking rule must document that distinction.
-
-\subsection{Obstacle-aware distance and exploit prevention}
-Euclidean and Manhattan distances to legal exit segments ignore the T-wall. Multi-source Dijkstra search instead computes an eight-connected distance field on a 25 mm grid, inflating walls by the bucket radius and half a cell diagonal. Diagonal motion is allowed only if adjacent axial cells are free. Bilinear interpolation is used in free cells and a nearest reachable sample with a local offset near blocked cells. This estimates geometric bucket-centre reachability, not the force or space needed for a robot to push the bucket. It is used for evaluation only.
 \begin{table}[H]
 \centering
-\caption{Fitness exploits addressed by the implementation.}
+\caption{Exact genome decoding (zero-based indexing).}
+\begin{tabular}{@{}lrrl@{}}
+\toprule Block & First index & Last index & Shape\\ \midrule
+Input-to-hidden weights $W_1$ & 0 & 103 & $8\times13$\\
+Hidden biases $b_1$ & 104 & 111 & 8\\
+Hidden-to-output weights $W_2$ & 112 & 127 & $2\times8$\\
+Output biases $b_2$ & 128 & 129 & 2\\ \bottomrule
+\end{tabular}
+\end{table}
+\subsection{A numerical example}
+In the saved diagnostic genome, the first hidden neuron has a weight of 1 on the centre-camera feature, zero bias and zero weights on the other features. If this feature is 1, the neuron's activation is $\tanh(1)\approx0.7616$. Both wheel outputs have a weight of 0.1 on that hidden neuron and a bias of approximately 0.5200. The clean nominal command is therefore
+\[6.28\tanh(0.1\cdot0.7616+0.5200)\approx3.36\ \mathrm{rad/s}.\]
+Changing the camera reading changes the motor command. The constructed genome is useful for checking the decoding and inference, but it was not discovered by evolution and is not a learned solution.
+
+I prefer a small network because evolution must search all its parameters. A larger network can represent more complex behaviours but may be harder to optimize with a limited evaluation budget. Recurrence would let the robot retain information about a recently seen bucket, but adds parameters and internal state. The chosen network has no explicit memory: it can respond to the current situation but cannot directly remember a previously observed situation. This is a limitation rather than a claim that memory is unnecessary.
+
+\section{Fitness function (Task 2)}
+\subsection{Why the reward needs more than a bucket count}
+A fitness function translates behaviour into a value used to compare candidate controllers. The main objective is the number of buckets removed. However, a random ANN is unlikely to remove a bucket at the beginning of evolution. If every candidate gets zero, the EA has no useful signal for deciding which one to preserve. To provide a limited signal before full completion, I measure how much the remaining buckets have moved towards a feasible opening.
+
+Let $N$ be the initial bucket count and $C$ the number of distinct valid removals. For an unremoved bucket $i$, let $d_i(0)$ and $d_i(T)$ be its initial and final distances to the nearest feasible exit:
+\[p_i=\operatorname{clip}\left(\frac{d_i(0)-d_i(T)}{\max(d_i(0),\epsilon)},-1,1\right),\qquad P=\frac{1}{N}\sum_{i\,\mathrm{unremoved}}p_i.\]
+The episode score is
+\[F=\begin{cases}-1 & \text{if the robot leaves the arena},\\ C/N+0.07P & \text{otherwise}.\end{cases}\]
+Here $\epsilon=10^{-6}$ m. The removal fraction $C/N$ makes episodes with different bucket counts comparable. Removed buckets do not also receive progress credit. For a fixed $N\leq7$, the chosen weight satisfies $0.07(2N-1)<1$, so an additional removal outweighs the greatest possible change in shaping.
+
+For example, consider five buckets with one removed and one of the remaining buckets moved from distance 0.8 m to 0.4 m. If the others have not moved, $P=0.5/5=0.1$ and $F=0.2+0.07(0.1)=0.207$. Merely moving the robot does not earn this reward. Moving a bucket away from its exit can contribute negative progress.
+\subsection{Distance in the presence of the T-wall}
+A straight Euclidean distance measures the shortest line; Manhattan distance measures the sum of horizontal and vertical displacement. Neither by itself knows that the T-wall blocks the path. I use a precomputed obstacle-aware distance field instead. The arena is divided into 25 mm grid cells; walls are inflated by the bucket radius plus half the cell diagonal. Multi-source Dijkstra search propagates distances from feasible cells at all four gaps, using eight-connected neighbours and rejecting diagonal moves through blocked corners. Local interpolation supplies distance estimates between grid samples.
+\begin{figure}[H]
+\centering
+\IfFileExists{../../results/phase-e/pilot-figures/distance-metrics.pdf}{\includegraphics[width=0.96\linewidth]{../../results/phase-e/pilot-figures/distance-metrics.pdf}}{%
+\begin{tikzpicture}[scale=2.15,>=Stealth]
+\draw[gray!70] (-1,-1) rectangle (1,1);
+\fill[gray!65] (-.4,.225) rectangle (.4,.275);
+\fill[gray!65] (-.025,-.275) rectangle (.025,.225);
+\fill[orange!85] (-.18,.05) circle (.05);
+\draw[red!80!black,dashed,thick,->] (-.18,.05)--(0,1);
+\draw[blue!70!black,very thick,->] (-.18,.05)--(-.48,.10)--(-.48,.36)--(0,1);
+\node[font=\small,anchor=west] at (1.05,.5){\textcolor{red!80!black}{Direct line}};
+\node[font=\small,anchor=west] at (1.05,.22){\textcolor{blue!70!black}{Obstacle-aware detour}};
+\end{tikzpicture}}
+\caption{Why the distance used for fitness must take the central wall into account. The distance is not used to generate robot actions.}
+\end{figure}
+This field is an approximation to the geometric distance a bucket centre could travel, not a proof of push feasibility: the robot must also find space to approach the correct side and apply force. Other moving buckets are not included in the static field. Near blocked cells the implementation projects to a reachable sample, which introduces discretization error.
+\subsection{Preventing fitness exploits and comparing layouts}
+An evolutionary algorithm optimizes whatever is measured, even when that is not what was intended. For this reason, I distinguish actual collection from motion and activity.
+\begin{table}[H]
+\centering
+\caption{Examples of misleading behaviour and the corresponding defence.}
 \begin{tabularx}{\linewidth}{@{}lX@{}}
 \toprule Exploit & Prevention\\ \midrule
 Spinning or wall-following & No reward for robot travel alone.\\
-Repeated bucket motion & Use net progress, not cumulative movement.\\
+Pushing back and forth & Net displacement towards the exit, not accumulated motion.\\
 Duplicate collection & Count distinct bucket identifiers.\\
-Leaving the arena & Override the episode score to $-1$.\\
-Shorter blocked route & Use obstacle-aware instead of direct distance.\\ \bottomrule
+Leaving the arena & Episode fitness is $-1$; safety has ranking priority.\\
+Blocked straight path & Use an obstacle-aware distance field.\\ \bottomrule
 \end{tabularx}
 \end{table}
-The regression tests cover these constructed cases, including a shorter direct distance that corresponds to a longer obstacle-aware route. An approach reward was omitted because approaching a bucket does not itself achieve removal. The remaining cross-layout aggregation and its validation belong to the evolutionary experiments.
+Across multiple episodes, the EA uses a lexicographic ranking: first fewer boundary violations, then larger exact mean removal fraction, then larger mean remaining-bucket progress. Lexicographic means that the second criterion is used only when the first is tied, and the third only when both earlier criteria are tied. This avoids treating small shaping gains as substitutes for actual removals across different bucket counts. The scalar mean fitness is recorded separately for learning curves. A high scalar score alone does not determine the selected genome.
 
-\Needspace{6\baselineskip}
 \section{Selection, crossover and mutation (Tasks 3--4)}
-The proposed evolutionary configuration uses tournament parent selection, generational replacement with elitism, arithmetic crossover and Gaussian mutation. These are candidate methods until the evolutionary implementation and experiments are verified.
+\subsection{Selection and survival}
+Evolutionary search maintains a population of candidate genotypes rather than optimizing a single network. The population is evaluated on common episode seeds. In tournament selection, three distinct individuals are sampled at random and the strongest according to the ranking becomes a parent. This offers a compromise: always choosing the very best might quickly remove diversity, while entirely random selection would ignore useful behaviour. One elite is copied unchanged to the next generation, and all candidates, including the elite, are re-evaluated on the next generation's layouts.
 
-Tournament selection compares a small sample of individuals and chooses the fittest. A larger tournament raises selection pressure but can reduce diversity. Elitism retains a strong individual; it should be re-evaluated when the training layouts change. Arithmetic crossover combines two real-valued genomes,
-\[g'_j=\alpha g^a_j+(1-\alpha)g^b_j,\qquad 0\leq\alpha\leq1.\]
-Hidden-neuron permutations can make functionally equivalent networks incompatible under index-wise crossover. The required experiment compares mutation-only evolution with crossover plus mutation under a matched evaluation budget. Mutation perturbs each selected gene by Gaussian noise and clips the result to the gene bounds:
-\[g''_j=\operatorname{clip}(g'_j+\eta_j,-5,5),\qquad \eta_j\sim\mathcal{N}(0,\sigma^2).\]
-Small perturbations favour local exploitation; larger perturbations explore more broadly but may disrupt useful behaviour. The final choices require measured tuning evidence.
+\subsection{Crossover: combining two candidate controllers}
+The crossover configuration uses arithmetic crossover. Given two genomes $g^a$ and $g^b$, the child is
+\[g'_j=\alpha g^a_j+(1-\alpha)g^b_j,\qquad \alpha\sim U(0,1).\]
+The same randomly sampled $\alpha$ is used for the entire child. For example, if two genes are $-1$ and 3, using $\alpha=0.25$ produces 2. Interpolation preserves the bounds before mutation. The configured crossover probability is 0.50; the mutation-only comparison sets it to zero.
+
+There is an important limitation when crossing neural networks. Two networks may have the same function even if their hidden neurons are stored in a different order. Swapping two hidden units and their corresponding outgoing weights does not change the outputs. However, arithmetic crossover mixes corresponding indices and may combine units that have different roles. This is the competing-conventions problem. Therefore, a crossover experiment is necessary: crossover is not automatically beneficial just because it works in other evolutionary algorithms. Uniform and one-point crossover were not selected because they can similarly break relationships between weights; arithmetic crossover is simple to explain and test for real-valued genes.
+
+\subsection{Mutation: exploration and exploitation}
+Mutation changes selected genes independently with probability $p_m=0.05$. When a gene is selected, Gaussian noise with standard deviation $\sigma$ is added, then the result is clipped to the permitted interval:
+\[g''_j=\operatorname{clip}(g'_j+\eta_j,-5,5),\quad \eta_j\sim\mathcal{N}(0,\sigma^2).\]
+For a gene with value 0.60 and a sampled change of $-0.15$, its new value is 0.45. With 130 genes, a mutation probability of 0.05 changes an expected 6.5 genes per offspring. Small changes allow the search to refine an already useful behaviour (exploitation); larger changes explore different behaviours but may destroy useful responses (exploration). Resetting all weights randomly was rejected because it would discard most information inherited from a parent. The initial mutation scale is 0.20; the planned pilot comparison includes 0.10 and 0.40.
 
 \section{Evolutionary algorithm and hyperparameters (Task 5)}
-The planned loop initializes a seeded population, evaluates each genome on common training layouts, records generation statistics, selects parents, creates offspring and repeats. Validation data are separate from training and held-out testing.
+\subsection{Putting the pieces together}
+I view one generation as an experiment on a population. Every genome is decoded into a controller, run in the simulator, and scored. New genotypes are generated through selection and variation. The controllers do not receive a gradient of fitness or an example of a correct action. Their improvement depends on whether the evolutionary operators discover better behaviours.
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[>=Stealth,b/.style={draw,rounded corners=2pt,font=\small,minimum height=9mm,align=center}]
-\node[b] (p){Population};\node[b,right=7mm of p] (e){Evaluation};\node[b,right=7mm of e] (s){Selection};\node[b,right=7mm of s] (v){Variation};
+\begin{tikzpicture}[>=Stealth,b/.style={draw,rounded corners=2pt,font=\small,minimum height=10mm,align=center}]
+\node[b] (p){Population};\node[b,right=7mm of p] (e){Evaluate\\in Webots};\node[b,right=7mm of e] (s){Rank and\\select};\node[b,right=7mm of s] (v){Crossover /\\mutation};
 \draw[->](p)--(e);\draw[->](e)--(s);\draw[->](s)--(v);\draw[->](v.south)--++(0,-.4)-|(p.south);
 \end{tikzpicture}
-\caption{Proposed generational evolutionary loop.}
+\caption{Implemented generational evolutionary loop. One elite is preserved; the other slots are filled by variation.}
 \end{figure}
-The initial curriculum is fixed single-bucket, randomized single-bucket and full multi-bucket environments. With population size $M$, $G$ evaluated generations and $K$ episodes per genotype, ten matched final runs require $10MGK$ training episodes, excluding tuning, validation and testing. The final report must include the implemented pseudocode, complete hyperparameter configuration, tuning results and total compute used. No final evolutionary hyperparameter values have yet been established by the available experimental evidence.
+\begin{verbatim}
+initialize population and independent random streams
+for each evaluated generation:
+    evaluate every genome on the same training layouts
+    rank by safety, mean collection and net progress
+    validate the generation's training winner
+    keep the best validation candidate seen so far
+    record metrics and preserve one elite
+    create remaining offspring by tournament selection,
+        optional crossover and Gaussian mutation
+    save generation and next population for resuming
+return the candidate chosen using validation
+\end{verbatim}
+The curriculum starts with the fixed single-bucket task, moves to a randomly placed single bucket and then to the full randomized problem. A fixed layout is useful for establishing pushing behaviour, but it cannot establish generalization. Validation uses a separate set of full layouts to select a controller; held-out test layouts are reserved for the final evaluation. Initialization, layout sampling and evolutionary variation have separate random streams. Common seeds within a generation make comparisons fairer, while changing layouts helps avoid specialization to a single situation.
 
-\Needspace{13\baselineskip}
-\section{Experimental setup, results and statistical analysis (Tasks 6--7)}
-\subsection{Physical and numerical verification}
-The following results establish the simulator and ANN interface. They do not measure evolutionary learning.
+\subsection{Hyperparameters and evaluation budget}
 \begin{table}[H]
 \centering
-\caption{Measured diagnostic results from the committed raw logs.}
+\caption{Verified initial configuration and completed two-generation pilot. These are not established optimal final settings.}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule Parameter & Initial full plan & Completed pilot\\ \midrule
+Population & 16 & 8\\
+Evaluated generations & 15 & 2 (fixed stage)\\
+Episodes per genome & 2 & 2\\
+Validation layouts & 5 per generation & 5 per generation\\
+Tournament size; elites & 3; 1 & 3; 1\\
+Crossover probability & 0 or 0.50 & 0\\
+Mutation probability & 0.05 & 0.05\\
+Mutation standard deviation & 0.20 & 0.20\\
+Initial gene standard deviation & 0.55 & 0.55\\
+Network; episode length & 13--8--2; 60 s & 13--8--2; 60 s\\ \bottomrule
+\end{tabularx}
+\end{table}
+Population size, number of generations and episodes per genome determine both the computational cost and the quality of the search. A larger population provides more diverse candidates, whereas more generations provide more opportunities to improve them. More episodes reduce the effect of a lucky environment but leave less time for evolution. Ten matched runs with $M$ individuals, $G$ generations and $K$ episodes per individual require $10MGK$ training episodes plus validation and testing. The initial full plan requires 4,800 training episodes and 750 validation episodes. The final budget must be set using the measured throughput below. The available results do not yet justify a tuned final configuration; the initial choices and the two-generation pilot must not be presented as a completed sweep.
+
+\section{Experimental setup, results and statistical analysis (Tasks 6--7)}
+\subsection{Physical verification before learning}
+Before interpreting any fitness curve, I need to establish that the simulation actually performs the physical task. The first tests use a fixed-wheel controller and a constructed diagnostic ANN; these are deliberately separate from evolutionary training. They check physics, the observation-to-wheel interface and the evaluation logic.
+\begin{table}[H]
+\centering
+\caption{Measured diagnostic episodes. None of these controllers was evolved.}
 \begin{tabularx}{\linewidth}{@{}Xrr@{}}
 \toprule Test & Removed & Simulated time\\ \midrule
 Fixed-wheel smoke test, no added noise & 1/1 & 5.888 s\\
 Noisy fixed-wheel test, three repeats & 1/1 each & 5.904 s each\\
 Noisy saved diagnostic ANN, fixed layout & 1/1 & 5.280 s\\
-Stationary full layouts, seeds 42, 17, 42 & 0/3, 0/7, 0/3 & 60 s each\\ \bottomrule
+Stationary full layouts (seeds 42, 17, 42) & 0/3, 0/7, 0/3 & 60 s each\\ \bottomrule
 \end{tabularx}
 \end{table}
-The noisy fixed-wheel repetitions produced identical recorded trajectories. The graphical and headless tests agreed on the initial camera features (0.719, 1.000, 0.527) and collection time. A randomized straight-driving trial triggered the boundary guard. A 100-seed placement sweep checked the random geometry. The latest simulator, ANN and fitness regression suite passed all 11 tests in 13.535 wall-clock seconds.
+The repeated noisy fixed-wheel pushes produced identical recorded trajectories. The graphical and headless tests agreed on the initial camera features (0.719, 1.000, 0.527) and collection time. A randomized straight-driving trial triggered the boundary guard. A 100-seed placement sweep checked the random geometry. The simulator, ANN and fitness regression suite passed all 11 tests in 13.535 wall-clock seconds. A later test also checks the ranking across different bucket counts.
+\begin{figure}[H]
+\centering
+\IfFileExists{../../results/phase-e/pilot-figures/trajectory-diagnostic.pdf}{\includegraphics[width=.76\linewidth]{../../results/phase-e/pilot-figures/trajectory-diagnostic.pdf}}{%
+\begin{tikzpicture}[scale=2.15,>=Stealth]
+\draw[gray!65] (-1,-.28) rectangle (1,.28);
+\draw[gray!75,very thick] (1,-.28)--(1,-.15) (1,.15)--(1,.28);
+\draw[blue!70!black,thick,->] (.56,0)--(.9146,-.0033);
+\draw[orange!85!black,fill=orange!30] (.78,0) circle (.05);
+\draw[orange!85!black,thick,->] (.84,0)--(1.08,0);
+\node[font=\small,anchor=east] at (.52,.1){Robot start};
+\node[font=\small,anchor=east] at (.89,-.18){Robot final};
+\node[font=\small,anchor=west] at (1.12,0){East gap};
+\end{tikzpicture}}
+\caption{Diagnostic ANN, environment seed 42 and noise seed 2: one bucket cleared at 5.280 s. The schematic fallback shows the measured robot endpoints and exit direction, not a recorded trajectory. Neither version is evidence of evolved success.}
+\end{figure}
+\subsection{Initial evolutionary pilot}
+The first physical evolutionary run used seed 11, eight individuals, two fixed-layout noisy episodes per genome and five separate full-layout validation episodes per generation. It completed two evaluated generations with two workers: 32 training and ten validation episodes in total. The following table is obtained from the recorded generation statistics.
+\begin{table}[H]
+\centering
+\caption{Initial mutation-only pilot (one seed, not a final statistical comparison).}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule Generation & Best $F$ & Mean $F$ & Train removal & Validation removal\\ \midrule
+0 & 0.0022 & $-0.1298$ & 0\% & 0\%\\
+1 & 0.0549 & $-0.1179$ & 0\% & 0\%\\ \bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=5cm,y=19cm]
+\draw[->] (-.10,-.15)--(-.10,.075) node[above,font=\small]{$F$};
+\draw[->] (-.10,-.15)--(1.13,-.15) node[right,font=\small]{Generation};
+\foreach \y/\v in {-.1/-0.10,0/0.00,.05/0.05}{\draw[gray!25] (-.10,\y)--(1.05,\y);\node[anchor=east,font=\small] at (-.10,\y){\v};}
+\foreach \x in {0,1}{\node[below,font=\small] at (\x,-.15){\x};}
+\draw[blue!70!black,very thick] (0,.002243)--(1,.054870);
+\draw[orange!85!black,very thick] (0,-.129778)--(1,-.117872);
+\foreach \x/\y in {0/.002243,1/.054870}{\fill[blue!70!black] (\x,\y) circle (.8pt);}
+\foreach \x/\y in {0/-.129778,1/-.117872}{\fill[orange!85!black] (\x,\y) circle (.8pt);}
+\node[font=\small,anchor=west,text=blue!70!black] at (.30,.06){Best fitness};
+\node[font=\small,anchor=west,text=orange!85!black] at (.25,-.095){Mean fitness};
+\end{tikzpicture}
+\caption{Actual initial evolutionary pilot values. Best and mean fitness improved, but no bucket was removed. There is only one independent seed, so a spread band would not be meaningful.}
+\end{figure}
+The important point is that the improvement in fitness is not the same as task success. The best scalar fitness rose from 0.0022 to 0.0549, which indicates improved net bucket progress among candidates. Collection remained zero. The generation-one training winner also had a lower full-layout validation fitness ($-0.3999$ compared with $0.0002$), showing why a fixed-layout improvement cannot establish generalization. The pilot was run from a source snapshot with local modifications and is treated as preliminary evidence. Generation times were 142.44 s and 71.10 s, plus 6.92 s of startup, approximately 220.47 s total.
 
-The diagnostic ANN was constructed to verify the sensor-to-wheel interface; it was not evolved. Its saved genome removed one bucket safely with environment seed 42 and noise seed 2. It must not be presented as an evolved success scenario.
-\subsection{Evolutionary experiments and success scenarios}
-The assignment requires five independent evolution seeds per final configuration, best and mean fitness curves with spread bands, and evaluation of the selected best controller on at least five previously unseen environments. The required box plots must distinguish actual completion times from incomplete episodes. Three distinct representative successful evolved-controller runs must include replay seeds, removal counts, elapsed time, trajectories or recordings and their position in the test distribution. These evolutionary results are not available in the evidence reviewed for this version.
+\subsection{Computational performance}
+To decide how many evaluations fit the available compute budget, the same workload of 24 noisy full-layout episodes was evaluated using different numbers of parallel Webots workers. The workstation has a Core i7-13650HX with 14 cores, 20 logical threads and 62 GiB RAM. Headless workers use CPU computation and software rendering; NVIDIA driver communication was unavailable during setup. Since the ANN is small, the main cost is simulation rather than neural-network inference.
+\begin{table}[H]
+\centering
+\caption{Measured parallel performance, excluding worker startup. All 24 cases matched the one-worker reference after timing fields were excluded.}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule Workers & Episodes/h & Median episode (s) & Peak RSS (GiB) & Batch wall (s)\\ \midrule
+1 & 437 & 9.40 & 0.57 & 197.71\\
+2 & 829 & 10.40 & 1.12 & 104.21\\
+4 & 1254 & 12.52 & 2.28 & 68.90\\
+6 & 1926 & 10.24 & 3.37 & 44.85\\
+8 & 2539 & 9.35 & 4.50 & 34.03\\ \bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.85cm,y=.0015cm]
+\draw[->] (0,0)--(9.2,0) node[right,font=\small]{Workers};
+\draw[->] (0,0)--(0,2800) node[above,font=\small]{Episodes/h};
+\foreach \y in {0,500,1000,1500,2000,2500}{\draw[gray!20](0,\y)--(8.7,\y);\node[left,font=\small] at (0,\y){\y};}
+\foreach \x/\y in {1/437,2/829,4/1254,6/1926,8/2539}{\fill[blue!60!gray] (\x-.28,0) rectangle (\x+.28,\y);\node[above,font=\scriptsize] at (\x,\y){\y};\node[below,font=\small] at (\x,0){\x};}
+\end{tikzpicture}
+\caption{Throughput measured using identical physical workloads. Eight workers gave the highest tested rate, not a guaranteed rate for every experiment.}
+\end{figure}
+Eight workers processed about 5.8 times as many episodes per hour as one worker, rather than eight times. This reflects shared computational resources and overhead. The eight-worker batch consumed 292.17 summed process-tree CPU seconds; ANN inference accounted for 0.63 summed seconds and Python camera processing for 6.22 summed seconds. The five timed benchmark batches consumed 449.69 wall-clock seconds and 1,325.94 process-tree CPU seconds, plus 63.31 s of startup. These are benchmark measurements, not the total compute of the complete study. At 2,539 episodes per hour, the original 5,550 training and validation episodes would require about 2.19 hours before further overhead, motivating a smaller deadline-constrained budget.
+
+\subsection{Final comparison, generalization and success scenarios}
+The required comparison uses five independent evolution seeds for each of the mutation-only and crossover-plus-mutation configurations. I would compare best and mean scalar fitness per generation across the five seeds with a standard-deviation or interquartile spread. For the selected best controller, held-out environments provide the bucket-removal distribution and actual completion times. Incomplete runs must be reported separately instead of treating a 60-second timeout as successful clearance. Seeded trajectories and sensor traces allow behaviour near the T-wall, light and gaps to be investigated. Three representative successful evolved runs, with seeds, removal counts, time and replay evidence, are required by the task sheet.
+
+At the point covered by the available experimental data in this report, the ten final runs, completed tuning comparison, held-out distributions and three evolved-controller success scenarios have not been established. The initial pilot and physical diagnostics above are the measured results available for interpretation. No success rate for the evolved controller can be concluded from them.
 
 \section{Discussion, limitations and possible improvements}
-The simulator, observations, ANN mapping and episode score have passed their initial implementation checks. The present evidence does not establish a generalizing bucket-clearing policy. The smaller stock robot changes manoeuvrability; a feedforward ANN has no explicit memory; camera thresholds may be sensitive to viewpoint and lighting; the static distance field ignores other buckets and push feasibility. The final discussion should analyse actual evolved trajectories, failure cases, the role of the light and T-wall, and the crossover comparison before drawing conclusions about performance.
+This assignment connects several concepts that are easy to study separately but must work together in evolutionary robotics: embodiment and sensors, genotype and phenotype, a fitness function, variation and selection, stochastic experiments, and analysis of emergent behaviour. A working simulator and ANN interface are necessary foundations, but do not by themselves prove that evolution finds a useful policy. The initial pilot illustrates the difference between improved shaping fitness and actual task completion.
+
+One limitation of the current sensor-to-action approach is that the robot has no explicit memory or map. The same camera and light readings can occur in different positions, yet require different actions. A recurrent network could retain information, but would increase the search space. The static obstacle-aware distance field is useful for evaluation, but it does not determine whether the robot can get behind a bucket. The stock robot is smaller than the assignment's default, and the noise magnitudes and colour thresholds are approximate. These choices must be kept consistent across compared configurations.
+
+With more experimental time, I would examine successful and failed trajectories, vary mutation scale and population size under a matched budget, and test whether a recurrent controller or a richer sensor representation improves held-out performance. Sensor ablation, for example disabling the light features in otherwise matched episodes, would be more informative about use of the light than guessing from a trajectory alone. A complete comparison needs independent runs and actual clearance events before drawing conclusions about crossover or generalization.
 
 \subsection{AI assistance and contribution}
-Pratik Adhikari is the sole listed student. Codex assisted with simulator setup and scaffolding, seeded environment generation, sensor processing, evaluation, ANN and fitness code, and tests. ChatGPT assisted with technical planning, independent source and evidence review, and report preparation. Further AI-assisted work must be recorded as it occurs. The student review and explanation requirement has not yet been confirmed. No additional student contribution or sign-off is claimed.
+Pratik Adhikari is the sole listed student. Codex assisted with simulator setup and scaffolding, seeded environment generation, sensor processing, evaluation, ANN and fitness code, evolutionary operators, seed scheduling, persistent workers, tests, pilot runs and plotting. ChatGPT assisted with technical planning, independent source and evidence review, and drafting and revising this explanatory report. Further assistance must be recorded with the actual final results. The task sheet requires AI assistance to be declared and students to be able to explain AI-generated code; student review and instructor permission for an individual submission have not been confirmed. No additional student contribution or sign-off is claimed.
 
 \section{References}
-\begin{enumerate}
+\begin{enumerate}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
 \item Evolutionary Robotics, Task Sheet 1: Evolving a Neural Controller for a Bucket-Clearing Robot, WS 2026, H-BRS.
 \item Cyberbotics, Webots R2025a and e-puck model, \href{https://github.com/cyberbotics/webots}{github.com/cyberbotics/webots}.
-\item Implementation, raw logs and reproducibility instructions: \href{https://github.com/pratikadhikari-de/evolutionary-bucket-clearing}{GitHub project repository}.
+\item Implementation, raw logs, seeds, configurations and reproduction instructions: \href{https://github.com/pratikadhikari-de/evolutionary-bucket-clearing}{GitHub project repository}.
 \end{enumerate}
 \end{document}
