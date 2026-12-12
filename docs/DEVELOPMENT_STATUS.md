@@ -331,10 +331,10 @@ Tuning figure order is deterministic by sigma directory.
 | 60-second limit, early clearance, robot remains inside | PASS | Randomized timeouts, fixed clearance and boundary guard |
 | Task 1 · ANN architecture, genotype size/range, mapping figure, memory discussion | PASS | Saved ANN physically verified, network diagram and hand calculation |
 | Task 2 · Normalized fitness, partial completion, aggregation, at least two exploit checks | PASS | Episode and cross-layout tests with distance comparison figure |
-| Task 3 · Parent and survivor selection, pressure, crossover comparison and competing conventions | PARTIAL | Operators tested, paired comparison from two seeds |
+| Task 3 · Parent and survivor selection, pressure, crossover comparison and competing conventions | PARTIAL | Operators tested, paired comparison from three seeds |
 | Task 4 · Mutation math and exploration trade-offs | PARTIAL | Three short sigma pilots with matched seeds, full-layout validation all zero |
 | Task 5 · Full EA, pseudocode, diagram, parameter evidence and compute cost | PARTIAL | First physical evolutionary pilot, checkpoint and plots |
-| Task 6 · Five independent runs per final configuration, average best/mean curves with spread | PARTIAL | Three mutation runs and two crossover runs, with two matched seeds |
+| Task 6 · Five independent runs per final configuration, average best/mean curves with spread | PARTIAL | Three runs per configuration with seeds 23, 37 and 51 |
 | Task 6 · At least five unseen layouts, removal and completion-time distributions, observation-based behaviour analysis | PASS | Nineteen valid evaluations across ten layouts, one simulator error, all valid episodes timed out |
 | Task 7 · Three genuine, diverse successes, replay and position in the test distribution | PARTIAL | One fixed training success reproduced in GUI |
 | Modular code, function docstrings, central configuration and install guide | PASS | Source and scripts staged with pinned dependencies, verified standalone tests |
@@ -343,3 +343,19 @@ Tuning figure order is deterministic by sigma directory.
 | 10–15 page report plus appendices | PARTIAL | Integrated eight-section source, measured final results pending |
 | 20–30 minute presentation including Q&A and live random-seed demonstration | NOT STARTED | Requires real controller and analysis |
 | AI assistance disclosure and every team member able to explain AI-generated work | PARTIAL | [Disclosure](AI_ASSISTANCE.md) started, student reviews pending |
+
+## Deadline recovery · Phase G PARTIAL
+
+This update supersedes earlier completion counts. A seed 11 retry encountered
+a repeated worker timeout and was stopped before a new checkpoint to prioritize
+the third matched pair. See `results/resume.log` and `results/final/mutation-11.log`.
+No missing result was scored. With the original environment and 30 s socket timeout,
+`python scripts/train.py --output results/final/crossover-51 --config results/final/config.json --seed 51 --variant crossover --workers 8`
+completed 64 training and 20 validation episodes without infrastructure errors
+in 138.09 s including startup. Two fixed training clearances, zero validation removals.
+The initial population, schedule and configuration matched mutation-51 by JSON comparison.
+The README plots and summary commands regenerated `results/figures/` and
+`results/FINAL_EXPERIMENT_SUMMARY.md`. Three paired validation differences
+were 0 pp (sign-flip p = 1). Seeds 11 and 79 remain incomplete for both variants.
+The original test freeze is unchanged. Unit discovery passed 18 tests with
+the optional physical integration test skipped in this check.

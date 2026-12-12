@@ -21,3 +21,7 @@ review and authorship here when confirmed. Pratik Adhikari confirmed that he is
 the sole student contributor. Specific student implementation or analysis
 contributions, instructor approval for an individual submission, and the core
 code review remain to be confirmed.
+
+Codex resumed the study, prioritized crossover seed 51 under the revised time
+limit, verified matching schedules and regenerated the paired statistics.
+No student review or individual-submission approval is inferred.

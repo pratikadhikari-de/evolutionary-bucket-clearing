@@ -13,7 +13,7 @@ Webots R2025a physics with a 13–8–2 feedforward neural controller. The deadl
 | mutation-37 | 4/4 | 63 | 20 | 1 | [saved](final/mutation-37/best-genome.json) |
 | crossover-37 | 4/4 | 63 | 20 | 1 | [saved](final/crossover-37/best-genome.json) |
 | mutation-51 | 4/4 | 64 | 20 | 0 | [saved](final/mutation-51/best-genome.json) |
-| crossover-51 | 0/4 | 0 | 0 | 0 | pending |
+| crossover-51 | 4/4 | 64 | 20 | 0 | [saved](final/crossover-51/best-genome.json) |
 | mutation-79 | 0/4 | 0 | 0 | 0 | pending |
 | crossover-79 | 0/4 | 0 | 0 | 0 | pending |
 
@@ -22,11 +22,11 @@ Webots R2025a physics with a 13–8–2 feedforward neural controller. The deadl
 | mutation, fixed | 47 | 8 | 17.02% | 37.99 | 8 | 37 | 2 | 480 |
 | mutation, single | 48 | 0 | 0.00% | 0.00 | 0 | 35 | 13 | 4 |
 | mutation, full | 93 | 4 | 0.61% | 2.91 | 0 | 81 | 12 | 655 |
-| crossover, fixed | 31 | 6 | 19.35% | 40.16 | 6 | 23 | 2 | 119 |
-| crossover, single | 32 | 0 | 0.00% | 0.00 | 0 | 23 | 9 | 25 |
-| crossover, full | 63 | 4 | 0.91% | 3.51 | 0 | 57 | 6 | 372 |
+| crossover, fixed | 47 | 8 | 17.02% | 37.99 | 8 | 37 | 2 | 480 |
+| crossover, single | 48 | 0 | 0.00% | 0.00 | 0 | 29 | 19 | 27 |
+| crossover, full | 95 | 4 | 0.60% | 2.88 | 0 | 87 | 8 | 372 |
 
-Saved generation time totals 20.37 wall minutes across the study. Valid training and validation episodes account for 366.50 simulated minutes. Checkpoints contain 7 infrastructure errors. Wall time covers generation work, including retries, and excludes aborted work that had no written checkpoint. Logs preserve that work separately.
+Saved generation time totals 22.68 wall minutes across the study. Valid training and validation episodes account for 439.33 simulated minutes. Checkpoints contain 7 infrastructure errors. Wall time covers generation work, including retries, and excludes aborted work that had no written checkpoint. Logs preserve that work separately.
 
 ## Held-out evaluation
 
@@ -46,11 +46,11 @@ Recorded held-out infrastructure errors: 1. Simulator termination on the time li
 
 ## Technical conclusions
 
-1. **Removal versus shaping.** Among 156 valid full-layout training episodes, 8 collected at least one bucket and 0 did so within the arena. Full validation recorded 0 episodes with any removal out of 99. Use the per-stage table when comparing generations. The task changes between generations 1, 2 and 3. In the fixed-layout sigma 0.10 pilot, removal rose from 1/8 individuals at generation 1 to 3/8 at generation 2 under the recorded seed schedule. A changed genome safely removed the bucket in 6.096 s.
+1. **Removal versus shaping.** Among 188 valid full-layout training episodes, 8 collected at least one bucket and 0 did so within the arena. Full validation recorded 0 episodes with any removal out of 119. Use the per-stage table when comparing generations. The task changes between generations 1, 2 and 3. In the fixed-layout sigma 0.10 pilot, removal rose from 1/8 individuals at generation 1 to 3/8 at generation 2 under the recorded seed schedule. A changed genome safely removed the bucket in 6.096 s.
 
-2. **Evolutionary configurations.** Completed runs: 3/5 mutation, 2/5 crossover; 2 matched evolutionary seeds had both runs reach their final checkpoint. Consult the run table for realized budget and the held-out results for the selected individual controllers.
+2. **Evolutionary configurations.** Completed runs: 3/5 mutation, 3/5 crossover; 3 matched evolutionary seeds had both runs reach their final checkpoint. Consult the run table for realized budget and the held-out results for the selected individual controllers.
 
-3. **Crossover effect.** The paired validation difference (crossover minus mutation) on 2 complete pairs was +0.00 percentage points (two-sided exact sign-flip p=1.000). Given the realized sample and missing simulator receipts, this is inconclusive.
+3. **Crossover effect.** The paired validation difference (crossover minus mutation) on 3 complete pairs was +0.00 percentage points (two-sided exact sign-flip p=1.000). Given the realized sample and missing simulator receipts, this is inconclusive.
 
 4. **Mutation setting.** The pilot receipts by sigma are 0.10 (2 saved generations, 37.50% mean training removal and 0.00% validation removal in the last generation) · 0.20 (2 saved generations, 57.14% mean training removal and 0.00% validation removal in the last generation) · 0.40 (2 saved generations, 50.00% mean training removal and 0.00% validation removal in the last generation). The final configuration uses the prechosen sigma 0.20. The pilots provide no empirical optimum for unseen multi-bucket layouts.
 
@@ -62,7 +62,7 @@ Recorded held-out infrastructure errors: 1. Simulator termination on the time li
 
 8. **T-wall.** The two documented bucket pushes occurred outside the T-wall area. Their trajectories do not establish obstacle avoidance or a successful maneuver around the T-wall. At (0, 0.15) m below its bar, Euclidean and Manhattan distances to a feasible exit are 0.850 m, and the clearance-aware grid gives 1.031 m. Moving (0.18, 0.15) to (0.19, 0.20) m reduces Euclidean distance from 0.822 to 0.805 m while raising the grid estimate from 0.851 to 0.882 m. See the [distance fields](figures/distance-metrics.pdf).
 
-9. **Failure modes.** Full-layout training recorded 138 time-limit stops and 18 boundary exits across 156 valid episodes. Timeout and wall/jamb contact can co-occur. The contact metric counts contact episodes and does not identify which object was hit. The graphical wall replay had 93 contact events, 0/7 buckets removed and termination 'timeout' after 60.000 s. [Wall-contact trajectory and replay](scenarios/README.md#full-layout-wall-contact-failure).
+9. **Failure modes.** Full-layout training recorded 168 time-limit stops and 20 boundary exits across 188 valid episodes. Timeout and wall/jamb contact can co-occur. The contact metric counts contact episodes and does not identify which object was hit. The graphical wall replay had 93 contact events, 0/7 buckets removed and termination 'timeout' after 60.000 s. [Wall-contact trajectory and replay](scenarios/README.md#full-layout-wall-contact-failure).
 
 10. **Limits.** Sparse safe collections and the gap between the fixed and random tasks restrict the conclusions. The controller has 13 instantaneous sensor features and no recurrent state. Whether memory would improve these observed failures remains untested. [Held-out turning replay](scenarios/README.md#held-out-turning-in-place-failure).
 

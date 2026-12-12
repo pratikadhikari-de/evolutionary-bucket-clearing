@@ -49,3 +49,5 @@ Traceback (most recent call last):
   File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/src/bucket_robot/worker.py", line 82, in __enter__
     raise RuntimeError(f"Webots controller failed to connect. See {self.log}") from None
 RuntimeError: Webots controller failed to connect. See /media/pratik/ssd_linux/evolutionary-bucket-clearing/results/final/mutation-11/workers-from-000/worker-05-after-005.log
+Webots timeout in /media/pratik/ssd_linux/evolutionary-bucket-clearing/results/final/mutation-11/workers-from-000/worker-05.log for fixed environment=993581 noise=1136953; retrying once with a fresh process
+Webots failed twice for fixed environment=993581 noise=1136953; recording a missing measurement
