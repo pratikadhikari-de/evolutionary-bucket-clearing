@@ -55,6 +55,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--workers", type=int, required=True)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--keep-going", action="store_true",
+                        help="record a failed run and proceed to the remaining independent runs")
     args = parser.parse_args()
     output = args.output.resolve()
     config = load_config(args.config)
@@ -69,6 +71,7 @@ def main():
         write_json(snapshot, config)
         write_json(plan_file, {"kind": args.kind, "jobs": jobs,
                               "started_utc": datetime.now(timezone.utc).isoformat()})
+    completed, failures = [], []
     for job in jobs:
         run = output / job["run"]
         command = [sys.executable, str(Path(__file__).with_name("train.py")),
@@ -78,9 +81,18 @@ def main():
             command.append("--resume")
         print(f"Start {job['run']}", flush=True)
         with (output / f"{job['run']}.log").open("a", encoding="utf-8") as log:
-            subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
+            result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=False)
+        if result.returncode:
+            failures.append({"run": job["run"], "exit_code": result.returncode})
+            write_json(output / "failures.json", failures)
+            if not args.keep_going:
+                result.check_returncode()
+            print(f"Failed {job['run']}; checkpoint and log retained", flush=True)
+            continue
+        completed.append(job)
         print(f"Finished {job['run']}", flush=True)
-    summarize(output, jobs, config, args.kind)
+    if args.kind == "final" or not failures:
+        summarize(output, completed, config, args.kind)
 
 
 if __name__ == "__main__":

@@ -67,7 +67,7 @@ class Worker:
         command.append(str(world))
         self.log.parent.mkdir(exist_ok=True, parents=True)
         try:
-            with socket.socket(socket.AF_UNIX) as server, self.log.open("w", encoding="utf-8") as log:
+            with socket.socket(socket.AF_UNIX) as server, self.log.open("a", encoding="utf-8") as log:
                 server.bind(address)
                 server.listen(1)
                 server.settimeout(0.25)
@@ -80,7 +80,7 @@ class Worker:
                     except TimeoutError:
                         if self.process.poll() is not None or monotonic() >= deadline:
                             raise RuntimeError(f"Webots controller failed to connect. See {self.log}") from None
-            self.connection.settimeout(120)
+            self.connection.settimeout(float(env.get("BUCKET_WEBOTS_EPISODE_TIMEOUT", "120")))
             self.stream = self.connection.makefile("rwb")
         except BaseException:
             self.__exit__(*sys.exc_info())

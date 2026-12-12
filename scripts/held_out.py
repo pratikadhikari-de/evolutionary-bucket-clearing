@@ -15,41 +15,64 @@ from bucket_robot.evolution import ranking
 from bucket_robot.experiment import Evaluators, genome_id, request, write_json
 
 
-def freeze(study, output, config):
-    """Verify all ten runs, assign validation-only winners and snapshot their genes."""
+def freeze(study, output, config, *, allow_partial=False):
+    """Assign validation-only winners and preserve the original frozen selection."""
+    path = output / "frozen.json"
+    snapshot = output / "config.json"
+    if path.exists():
+        if load_config(snapshot) != config:
+            raise ValueError("Held-out evaluation config must match the frozen study")
+        return load_config(path)
     jobs = load_config(study / "study-plan.json")["jobs"]
-    champions = []
+    expected = {(variant, seed) for variant in ("mutation", "crossover")
+                for seed in config["evolution"]["evolution_seeds"]}
+    if len(jobs) != len(expected) or {(job["variant"], job["seed"]) for job in jobs} != expected:
+        raise ValueError("Held-out evaluation requires the complete paired study")
+    champions, incomplete = [], []
     for job in jobs:
         run = study / job["run"]
+        checkpoints = sorted((run / "generations").glob("*.json"))
+        if allow_partial and not checkpoints:
+            incomplete.append(job["run"])
+            continue
         manifest = load_config(run / "manifest.json")
         n = len(manifest["plan"]["generations"])
-        if (len(list((run / "generations").glob("*.json"))) != n
-                or manifest["plan"]["validation_mode"] != "full"
-                or manifest["plan"]["config"] != config):
-            raise ValueError(f"{run} is not a complete full-validation study run")
-        selected = load_config(run / "selection.json")
-        genes = load_genome(run / "best-genome.json", config["ann"]["shape"])
+        if (manifest["plan"]["validation_mode"] != "full"
+                or manifest["plan"]["config"] != config
+                or manifest["plan"]["evolution_seed"] != job["seed"]
+                or manifest["plan"]["variant"] != job["variant"]):
+            raise ValueError(f"{run} does not match the full-validation study plan")
+        complete = len(checkpoints) == n and (run / "selection.json").exists()
+        if complete:
+            selected = load_config(run / "selection.json")
+            genes = load_genome(run / "best-genome.json", config["ann"]["shape"])
+            generation = selected["generation"]
+        elif allow_partial:
+            incomplete.append(job["run"])
+            selected = load_config(checkpoints[-1])["champion"]
+            if selected is None:
+                continue
+            genes, generation = selected["genes"], selected["index"]
+        else:
+            raise ValueError(f"{run} has no complete validation-selected result")
         if genome_id(genes) != selected["genome_id"]:
             raise ValueError(f"Selected genome hash mismatch in {run}")
-        champions.append({**job, "generation": selected["generation"], "genome_id": genome_id(genes),
-                          "validation": selected["validation"], "genes": genes})
+        champions.append({**job, "generation": generation, "training_run_complete": complete,
+                          "genome_id": genome_id(genes), "validation": selected["validation"], "genes": genes})
     winners = [max((entry for entry in champions if entry["variant"] == variant),
-                   key=lambda entry: ranking(entry["validation"]))
-               for variant in ["mutation", "crossover"]]
+                   key=lambda entry: (entry["training_run_complete"], ranking(entry["validation"])))
+               for variant in ["mutation", "crossover"] if any(entry["variant"] == variant for entry in champions)]
+    if not winners:
+        raise ValueError("No complete validation panel is available to freeze")
     overall = max(winners, key=lambda entry: ranking(entry["validation"]))
     cfg = config["evolution"]
     base = cfg["held_out_seed_base"]
     pairs = [[base + index + 1, base + 1001 + index] for index in range(cfg["held_out_count"])]
     plan = {"primary": [entry["run"] for entry in winners], "demo_candidate": overall["run"],
+            "incomplete_at_freeze": incomplete,
             "controllers": champions if cfg["held_out_eval_all_champions"] else winners, "pairs": pairs}
-    path = output / "frozen.json"
-    if path.exists():
-        existing = load_config(path)
-        if any(existing[key] != value for key, value in plan.items()):
-            raise ValueError("Held-out evaluation is frozen and its selected controllers cannot be replaced")
-    else:
-        write_json(path, {**plan, "frozen_utc": datetime.now(timezone.utc).isoformat()})
-        write_json(output / "config.json", config)
+    write_json(snapshot, config)
+    write_json(path, {**plan, "frozen_utc": datetime.now(timezone.utc).isoformat()})
     return plan
 
 
@@ -71,18 +94,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--study", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--workers", type=int, required=True)
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--freeze-only", action="store_true")
+    parser.add_argument("--allow-partial", action="store_true",
+                        help="freeze available validation candidates when planned runs are incomplete")
     args = parser.parse_args()
     config = load_config(args.study / "config.json")
     args.output.mkdir(parents=True, exist_ok=True)
-    plan = freeze(args.study, args.output, config)
+    plan = freeze(args.study, args.output, config, allow_partial=args.allow_partial)
+    if args.freeze_only:
+        print(f"Frozen validation selections and {len(plan['pairs'])} held-out pairs in {args.output}")
+        return
     episodes = args.output / "episodes"
     episodes.mkdir(exist_ok=True)
     tasks = [(episodes / f"{entry['run']}-{env}.json.gz", entry, env, noise)
              for entry in plan["controllers"] for env, noise in plan["pairs"]]
     pending = [task for task in tasks if not task[0].exists()]
     if pending:
-        with Evaluators(args.workers, args.output / "workers", args.output / "config.json", config) as pool:
+        with Evaluators(args.workers, args.output / "workers", args.output / "config.json", config,
+                        retain_timeouts=True) as pool:
             for index in range(0, len(pending), 2 * args.workers):
                 group = pending[index:index + 2 * args.workers]
                 raw = pool.run([request("full", entry["genes"], env, noise, trace=True)
@@ -92,13 +122,14 @@ def main():
                                variant=entry["variant"], genome_id=entry["genome_id"],
                                primary=entry["run"] in plan["primary"])
                     write_episode(path, row)
-                    print(f"{entry['run']} layout {env}: {row['removed_buckets']}/{row['initial_buckets']} "
-                          f"{row['termination']}", flush=True)
+                    result = (row["infrastructure_error"] if "infrastructure_error" in row else
+                              f"{row['removed_buckets']}/{row['initial_buckets']} {row['termination']}")
+                    print(f"{entry['run']} layout {env}: {result}", flush=True)
     metrics = []
     for path, _, _, _ in tasks:
         with gzip.open(path, "rt", encoding="utf-8") as handle:
             row = json.load(handle)
-        row.pop("trajectory")
+        row.pop("trajectory", None)
         row["trajectory_file"] = path.relative_to(args.output).as_posix()
         metrics.append(row)
     write_json(args.output / "metrics.json", metrics)

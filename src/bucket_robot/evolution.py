@@ -27,12 +27,15 @@ def ranking(episodes):
 
 
 def next_population(population, ranks, settings, bounds, rng):
-    """Copy elites and fill other slots with tournament-selected offspring."""
-    order = sorted(range(len(population)), key=ranks.__getitem__, reverse=True)
+    """Reproduce candidates with complete measurements, filling the original population size."""
+    eligible = [index for index, rank in enumerate(ranks) if rank is not None]
+    if not eligible:
+        raise ValueError("No complete candidate rank is available")
+    order = sorted(eligible, key=ranks.__getitem__, reverse=True)
 
     def parent():
         """Return the strongest of distinct, randomly sampled candidates."""
-        candidates = rng.choice(len(population), settings["tournament_size"], replace=False)
+        candidates = rng.choice(eligible, min(len(eligible), settings["tournament_size"]), replace=False)
         return population[max(candidates, key=ranks.__getitem__)]
 
     children = [population[index].copy() for index in order[:settings["elites"]]]

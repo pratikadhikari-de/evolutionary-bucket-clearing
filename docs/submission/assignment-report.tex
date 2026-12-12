@@ -166,7 +166,7 @@ for each generation:
 choose the genome with the highest full validation rank
 \end{verbatim}
 
-The final study budget is 16 genomes, 15 evaluated generations and two training episodes per genome, with curriculum stages of two fixed, three randomized single-bucket and ten full generations. Five independent seeds per variant give 4,800 training episodes and 750 validation episodes. The duration limit is 60 simulated seconds. Network width, population, episode count and tournament size were fixed for the comparison. The throughput measurements informed the worker count and feasible evaluation budget.
+The deadline study scheduled eight genomes, four evaluated generations and two training episodes per genome. The curriculum comprised one fixed, one randomized single-bucket and two full generations. The five paired seeds were 11, 23, 37, 51 and 79. Both variants shared the same initial populations, layouts, noise seeds and trial budgets within each pair. The planned total was 640 training and 200 validation episodes, with a 60-second simulated episode limit and eight concurrent Webots processes. A repeated Webots communication failure was recorded as missing; a candidate required both training results for selection and a complete five-layout validation panel for final selection.
 
 \Needspace{13\baselineskip}
 \section{Experimental setup, results and statistical analysis (Tasks 6--7)}
@@ -209,10 +209,26 @@ The same 24 full-layout cases ran at each worker count, including 16 repetitions
 \end{table}
 
 \subsection{Evolutionary experiments and success scenarios}
-An initial two-generation physical pilot scored 32 fixed training episodes and ten full validation episodes. Its best fixed score rose from 0.0022 to 0.0549, with no buckets removed. The mutation-scale pilots and matched trials will supply the remaining evolutionary results, including the independent held-out comparison.
+An initial two-generation pilot scored 32 fixed training episodes and ten full validation episodes. Its highest fixed training score rose from 0.0022 to 0.0549, with zero buckets removed. A second pilot used mutation scale $\sigma=0.10$ and evolution seed 131. Its first two generations recorded fixed-layout clearance, while both generation winners removed zero buckets on the full validation panel. Repeated simulator communication failure halted the pilot before the planned scale comparison. The deadline study therefore retained the preselected $\sigma=0.20$.
+
+The second evaluated generation of the $\sigma=0.10$ pilot contained a new offspring that safely cleared the fixed bucket in 6.096 s, using layout seed 376851 and noise seed 1535838. A separate graphical replay also cleared it in 6.048 s, one control interval earlier. This success occurred in the fixed training curriculum. Figure~\ref{fig:fixed-success} shows the replay immediately after collection through the eastern opening.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.83\linewidth]{../../results/scenarios/tuning-fixed/webots.jpg}
+\caption{Graphical replay of the mutated fixed-curriculum controller at the end of the successful episode. The bucket travelled through the eastern opening, and the e-puck stayed inside the arena.}
+\label{fig:fixed-success}
+\end{figure}
+In the graphical replay, the orange centre reading was saturated in all 32 sampled frames, while both clean front-light readings were zero. The measured mean wheel commands were 2.99 and 2.97 rad/s. The trace shows near-straight approach and pushing from an already centred start. This episode supplies no evidence of light-guided search, wall-following or obstacle avoidance.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{../../results/scenarios/tuning-fixed/figures/trajectory-replay.pdf}
+\caption{Fixed-curriculum replay trajectories. Circles mark starts and crosses mark terminal positions. The bucket centre crossed the east boundary at $y=0.0073$ m.}
+\end{figure}
+\IfFileExists{../../results/submission/evolution-evidence.tex}{\input{../../results/submission/evolution-evidence.tex}}{}
 
 \section{Discussion, limitations and possible improvements}
-The simulator, observations, ANN mapping and episode score have passed their initial implementation checks. The present evidence does not establish a generalizing bucket-clearing policy. The smaller stock robot changes manoeuvrability; a feedforward ANN has no explicit memory; camera thresholds may be sensitive to viewpoint and lighting; the static distance field ignores other buckets and push feasibility. The final discussion should analyse actual evolved trajectories, failure cases, the role of the light and T-wall, and the crossover comparison before drawing conclusions about performance.
+The fixed scenario shows that evolution produced an offspring capable of physical clearance under favourable alignment. The result leaves success under random placement an open empirical question. The smaller stock robot changes manoeuvrability, a feedforward ANN has no explicit memory, camera thresholds are sensitive to viewpoint and lighting, and the static distance field ignores other buckets and push feasibility. The shortened curriculum gives each population only two full-arena generations. It limits exploration and the number of independent observations available for comparing operators.
+\IfFileExists{../../results/submission/discussion-evidence.tex}{\input{../../results/submission/discussion-evidence.tex}}{}
 
 \subsection{AI assistance and contribution}
 Pratik Adhikari is the sole student contributor. Codex assisted with simulator setup and scaffolding, seeded environment generation, sensor processing, evaluation, ANN and fitness implementation, the evolutionary loop and experiment tooling, tests, and plots. A separate ChatGPT session assisted with technical planning, independent source and evidence review, and report preparation. Student review of the core implementation remains to be confirmed.

@@ -168,14 +168,16 @@ ANN inference 0.63. Full Webots rendering and physics are covered by total
 episode timing. The five timed batches used 449.69 wall-clock seconds and
 1,325.94 process-tree CPU seconds. Startup added 63.31 wall-clock seconds.
 
-The configured final budget is 4,800 training episodes and 750 full validation
-episodes, split over two matched variants with five seeds each. It uses 16
-genomes, two episodes per genome, and 15 generations across the three curriculum
-stages. This projects 2.19 h of batch work at the eight-worker rate, plus startup,
-generation barriers, analysis and test time. The 200 planned held-out episodes
-are separate. The first tuning job completed two generations before a socket
-timeout. A retry now restarts just the affected worker once with the original
-inputs. Atomic generation recovery retains prior completed results.
+The deadline study uses [the reduced configuration](../results/deadline-config.json).
+It schedules 640 training and 200 full validation episodes across two matched
+variants with five paired seeds, eight genomes, two episodes per genome, and
+four generations (one fixed, one randomized single-bucket, two full).
+The benchmark projects 20 minutes of batch work plus startup, generation barriers,
+retries and analysis. Ten unseen layouts per variant's primary champion are
+reserved. The first study attempt stopped after a Webots socket timeout and
+one unsuccessful fresh-process retry. The restarted study records a repeated
+failure as a missing observation and excludes incomplete candidates from
+selection. A validation panel with a missing observation cannot qualify.
 
 ```sh
 .venv/bin/python scripts/benchmark.py --output results/phase-e/benchmark --workers 1 2 4 6 8
@@ -185,6 +187,33 @@ inputs. Atomic generation recovery retains prior completed results.
 [Benchmark JSON records](../results/phase-e/benchmark/) ·
 [Throughput plot](../results/phase-e/benchmark-figures/compute.pdf) ·
 [Measured throughput CSV](../results/phase-e/benchmark-figures/benchmark.csv)
+
+## Deadline checkpoint · E/F/G in progress
+
+The latest review source is integrated. The report retains the eight required
+sections, the specified author and instructor, and the student-use logo in
+the local report.
+
+- **PASS** · A mutated pilot offspring (evolution seed 131, generation index 1,
+  member 2, sigma 0.10) cleared the fixed layout in 6.096 simulated seconds,
+  and a graphical replay cleared it in 6.048 seconds. [Genome, raw replay,
+  screenshot and plots](../results/scenarios/tuning-fixed/). This is one
+  curriculum success. Full validation for both pilot-generation winners had
+  zero clearance. The sigma comparison is incomplete.
+- **PARTIAL** · Eight-worker paired study resumed with a 30-second Webots
+  communication timeout after the initial 120-second failure and retry.
+  Settings and seeds are fixed. The successful-test archive will be generated
+  only from measured records.
+- **PASS** · 15 local non-Webots regression tests passed in 0.105 seconds,
+  including exclusion of candidates that lack a paired measurement.
+
+```sh
+BUCKET_WEBOTS_EPISODE_TIMEOUT=30 python scripts/study.py final --config results/deadline-config.json \
+  --output results/final --workers 8 --resume --keep-going
+python scripts/evaluate.py --mode fixed --genome results/scenarios/tuning-fixed/genome.json \
+  --seeds 376851 --noise-seed 1535838 --gui --trace \
+  --image results/scenarios/tuning-fixed/webots.jpg --output results/scenarios/tuning-fixed/replay.json
+```
 
 ## Task-sheet traceability
 
@@ -196,17 +225,17 @@ inputs. Atomic generation recovery retains prior completed results.
 | 3–7 randomly placed 0.05 m buckets and repeatable environments | PASS | Placement sweep and full-worker repeats |
 | Eight IR, two front lights, bucket sensor; noisy sensors and motors | PASS | Camera ordering, front-light contrast and noisy paired reset |
 | 60-second limit, early clearance, robot remains inside | PASS | Randomized timeouts, fixed clearance and boundary guard |
-| Task 1 · ANN architecture, genotype size/range, mapping figure, memory discussion | PASS | Saved ANN physically verified, IEEEtran diagram and hand calculation |
+| Task 1 · ANN architecture, genotype size/range, mapping figure, memory discussion | PASS | Saved ANN physically verified, network diagram and hand calculation |
 | Task 2 · Normalized fitness, partial completion, aggregation, at least two exploit checks | PASS | Episode and cross-layout tests with distance comparison figure |
 | Task 3 · Parent and survivor selection, pressure, crossover comparison and competing conventions | PARTIAL | Operators tested, matched comparison pending |
 | Task 4 · Mutation math and exploration trade-offs | PARTIAL | Gaussian operator tested, sigma pilots pending |
 | Task 5 · Full EA, pseudocode, diagram, parameter evidence and compute cost | PARTIAL | First physical evolutionary pilot, checkpoint and plots |
-| Task 6 · Five independent runs per final configuration, average best/mean curves with spread | NOT STARTED | Run paired experiments and keep all results |
+| Task 6 · Five independent runs per final configuration, average best/mean curves with spread | PARTIAL | Deadline study in progress |
 | Task 6 · At least five unseen layouts, removal and completion-time distributions, observation-based behaviour analysis | NOT STARTED | Lock selected controllers before held-out evaluation |
-| Task 7 · Three genuine, diverse successes, replay and position in the test distribution | NOT STARTED | Identify from actual evolved-controller logs |
+| Task 7 · Three genuine, diverse successes, replay and position in the test distribution | PARTIAL | One fixed training success reproduced in GUI |
 | Modular code, function docstrings, central configuration and install guide | PARTIAL | Portable setup documented, core modules pending |
 | One-command seeded experiments, saved genomes, metrics, plots, GUI/headless replay | PARTIAL | Baseline commands and receipts available |
 | Reproducible code, pinned dependencies, raw data, resulting figures | PARTIAL | Initial pins and baseline measurements available |
-| 10–15 page report plus appendices | PARTIAL | Integrated IEEEtran source compiles, measured results and figures pending |
+| 10–15 page report plus appendices | PARTIAL | Integrated eight-section source, measured final results pending |
 | 20–30 minute presentation including Q&A and live random-seed demonstration | NOT STARTED | Requires real controller and analysis |
 | AI assistance disclosure and every team member able to explain AI-generated work | PARTIAL | [Disclosure](AI_ASSISTANCE.md) started, student reviews pending |

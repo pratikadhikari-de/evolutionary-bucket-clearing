@@ -7,8 +7,9 @@ devices, and drive the wheels.
 
 ## Run the baseline
 
-Install [Webots R2025a](https://github.com/cyberbotics/webots/releases/tag/R2025a)
-and a C compiler with GNU Make. From the repository root on Linux, set
+Install [Webots R2025a](https://github.com/cyberbotics/webots/releases/tag/R2025a),
+Python 3.10 or later with venv support, a C compiler and GNU Make. For Linux
+headless evaluation, install Xvfb and xauth. From the repository root, set
 `WEBOTS_HOME` to the absolute path of the Webots installation. For example, an
 Ubuntu package installation normally uses `/usr/local/webots`.
 
@@ -72,9 +73,8 @@ BUCKET_SMOKE_QUIT=1 xvfb-run -a "$WEBOTS_HOME/webots" --batch --mode=fast \
 ```
 
 The smoke scene uses a fixed start pose and Webots seed 42. The controller's
-position checks use the Webots Supervisor API solely to measure the trial.
-This driving routine is a physics test. The next assignment stage adds
-randomised layouts and evaluates an evolved ANN through the robot's sensors.
+position checks use the Webots Supervisor API to measure the trial. Its
+fixed-wheel commands provide a baseline for real bucket contact and collection.
 
 ## Generated assignment episodes
 
@@ -91,6 +91,66 @@ Use `--mode fixed --policy straight-baseline` for a physical push check.
 Add `--gui --pause` with one seed for a graphical run that stays open at
 the end. The other curriculum mode, `single`, randomizes a single bucket
 and the robot pose. Each evaluation accepts a separate `--noise-seed`.
+
+## Run and resume evolution
+
+`configs/assignment.json` contains the arena, device, model, scoring and
+evolution settings. Use a new output directory for each run. These commands
+assume an active environment and a configured `WEBOTS_HOME`.
+
+```sh
+python scripts/train.py --output /tmp/bucket-pilot --seed 11 --variant mutation \
+  --workers 2 --population 8 --episodes 2 --curriculum fixed:2 single:2 full:2 --stop-after 2
+python scripts/train.py --output /tmp/bucket-pilot --seed 11 --variant mutation \
+  --workers 2 --population 8 --episodes 2 --curriculum fixed:2 single:2 full:2 --resume
+python scripts/plots.py --run /tmp/bucket-pilot --output /tmp/bucket-pilot-plots
+```
+
+The full comparison runs five independent seeds per variant. Each pair
+shares the initial population and training layout schedule. Only one
+generation's winner enters validation. At the end, each run's best genome
+is chosen by validation rank. Resume an interrupted study with the same
+command and config plus `--resume`.
+
+```sh
+python scripts/study.py tuning --workers 8 --output /tmp/bucket-tuning
+python scripts/study.py final --workers 8 --config /tmp/bucket-tuning/final-config.json \
+  --output /tmp/bucket-final
+python scripts/held_out.py --study /tmp/bucket-final --output /tmp/bucket-held-out --freeze-only
+python scripts/held_out.py --study /tmp/bucket-final --output /tmp/bucket-held-out --workers 8
+python scripts/plots.py --study /tmp/bucket-final --tuning /tmp/bucket-tuning \
+  --test /tmp/bucket-held-out --output /tmp/bucket-figures
+```
+
+The held-out freeze records the selected controllers and disjoint seed pairs
+before the test episodes run. Use the same config, mode and two seeds to
+replay an exact episode. For example, the following commands replay a fixed
+evolved controller, then start a new full layout with the same genome.
+
+```sh
+python scripts/evaluate.py --mode fixed --seeds 376851 --noise-seed 1535838 --gui --pause --trace \
+  --genome results/scenarios/tuning-fixed/genome.json --output /tmp/bucket-evolved-replay.json
+python scripts/evaluate.py --mode full --seeds "$(shuf -i 5000001-5999999 -n 1)" \
+  --noise-seed "$(shuf -i 6000001-6999999 -n 1)" --gui --pause --trace \
+  --genome results/scenarios/tuning-fixed/genome.json \
+  --output /tmp/bucket-new-layout.jsonl
+```
+
+Reproduce the deadline study in a new directory using the committed settings.
+If Webots repeatedly fails to return a measurement, the run stores the error
+and excludes the affected candidate from that generation's selection.
+
+```sh
+BUCKET_WEBOTS_EPISODE_TIMEOUT=30 python scripts/study.py final --workers 8 \
+  --config results/deadline-config.json --output /tmp/assignment-study --keep-going
+python scripts/build_submission.py --student --output /tmp/evolutionary-robotics-submission.zip
+```
+
+Open the generated PDF or PNG files from the plotting output directory.
+Build the unbranded report with `bash scripts/build_report.sh --public`.
+Place the unchanged student-use logo in `docs/submission/hbrs-logo.jpg` and
+use `--student` for the branded local copy. The build uses Tectonic when
+available, or latexmk with TeX Live, Latin Modern and TikZ.
 
 See the [development status](docs/DEVELOPMENT_STATUS.md) for measured results,
 evidence, and the task-sheet requirements.

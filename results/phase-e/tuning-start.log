@@ -1,0 +1,18 @@
+Start sigma-0.10
+Traceback (most recent call last):
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/study.py", line 87, in <module>
+    main()
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/study.py", line 81, in main
+    subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
+  File "/usr/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/media/pratik/ssd_linux/evolutionary-bucket-clearing/.venv/bin/python', '/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py', '--output', '/media/pratik/ssd_linux/evolutionary-bucket-clearing/results/tuning/sigma-0.10', '--config', '/media/pratik/ssd_linux/evolutionary-bucket-clearing/results/tuning/config.json', '--seed', '131', '--variant', 'mutation', '--workers', '8', '--population', '8', '--episodes', '1', '--sigma', '0.1', '--curriculum', 'fixed:3', 'single:2', 'full:2']' returned non-zero exit status 1.
+Start sigma-0.10
+Traceback (most recent call last):
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/study.py", line 87, in <module>
+    main()
+  File "/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/study.py", line 81, in main
+    subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
+  File "/usr/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/media/pratik/ssd_linux/evolutionary-bucket-clearing/.venv/bin/python', '/media/pratik/ssd_linux/evolutionary-bucket-clearing/scripts/train.py', '--output', '/media/pratik/ssd_linux/evolutionary-bucket-clearing/results/tuning/sigma-0.10', '--config', '/media/pratik/ssd_linux/evolutionary-bucket-clearing/results/tuning/config.json', '--seed', '131', '--variant', 'mutation', '--workers', '8', '--population', '8', '--episodes', '1', '--sigma', '0.1', '--curriculum', 'fixed:3', 'single:2', 'full:2', '--resume']' returned non-zero exit status 1.

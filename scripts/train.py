@@ -82,24 +82,33 @@ def run_generation(pool, plan, index, population, operator_rng, previous):
                        evolution_seed=plan["evolution_seed"], split="training")
     members = [episodes[start:start + episode_count]
                for start in range(0, len(episodes), episode_count)]
-    ranks = [ranking(group) for group in members]
-    winner = max(range(len(ranks)), key=ranks.__getitem__)
+    eligible = [index for index, group in enumerate(members)
+                if all("infrastructure_error" not in row for row in group)]
+    if not eligible:
+        raise RuntimeError("No candidate has a complete paired training measurement")
+    ranks = [ranking(group) if index in eligible else None for index, group in enumerate(members)]
+    winner = max(eligible, key=ranks.__getitem__)
     validation = pool.run([request(plan["validation_mode"], population[winner], env, noise)
                            for env, noise in settings["validation_pairs"]])
     for episode in validation:
         episode.update(member=winner, genome_id=ids[winner], generation=index,
                        evolution_seed=plan["evolution_seed"], split="validation")
-    validation_rank = ranking(validation)
-    if previous is None or validation_rank > ranking(previous["validation"]):
+    validation_rank = (None if any("infrastructure_error" in row for row in validation)
+                       else ranking(validation))
+    if validation_rank is not None and (previous is None or validation_rank > ranking(previous["validation"])):
         previous = {"index": index, "genome_id": ids[winner], "genes": population[winner].tolist(),
                     "validation": validation}
-    member_fitness = [float(np.mean([row["fitness"] for row in group])) for group in members]
-    statistics = {"mean_fitness": float(np.mean(member_fitness)), "best_fitness": max(member_fitness),
+    member_fitness = {index: float(np.mean([row["fitness"] for row in members[index]]))
+                      for index in eligible}
+    statistics = {"mean_fitness": float(np.mean(list(member_fitness.values()))),
+                  "best_fitness": max(member_fitness.values()),
                   "selected_fitness": member_fitness[winner], "selected_member": winner,
                   "selected_removal": float(ranks[winner][1]),
-                  "population_removal": float(np.mean([float(r[1]) for r in ranks])),
-                  "validation_removal": float(validation_rank[1]),
-                  "validation_fitness": float(np.mean([row["fitness"] for row in validation]))}
+                  "population_removal": float(np.mean([float(ranks[i][1]) for i in eligible])),
+                  "eligible_members": len(eligible),
+                  "validation_removal": float(validation_rank[1]) if validation_rank is not None else None,
+                  "validation_fitness": (float(np.mean([row["fitness"] for row in validation]))
+                                         if validation_rank is not None else None)}
     offspring = next_population(population, ranks, settings, ann["gene_bounds"], operator_rng)
     return {"index": index, "mode": training["mode"], "population": population.tolist(),
             "genome_ids": ids, "episodes": episodes, "validation": validation, "stats": statistics,
@@ -149,7 +158,7 @@ def train(args, directory):
     if start < stop:
         session = perf_counter()
         logs = directory / f"workers-from-{start:03}"
-        with Evaluators(args.workers, logs, configuration, source) as pool:
+        with Evaluators(args.workers, logs, configuration, source, retain_timeouts=True) as pool:
             ready = perf_counter()
             for index in range(start, stop):
                 begin = perf_counter()
@@ -161,7 +170,7 @@ def train(args, directory):
                 population, champion = np.asarray(record["next_population"]), record["champion"]
                 print(f"{index:02} {record['mode']:6} max F={record['stats']['best_fitness']:.4f} "
                       f"selected R={record['stats']['selected_removal']:.3f} "
-                      f"validation R={record['stats']['validation_removal']:.3f} "
+                      f"validation R={record['stats']['validation_removal']} "
                       f"{record['wall_seconds']:.2f}s", flush=True)
     if champion is not None:
         write_json(directory / "best-genome.json", {"architecture": source["ann"]["shape"],

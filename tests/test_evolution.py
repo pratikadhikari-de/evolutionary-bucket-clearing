@@ -79,6 +79,16 @@ class EvolutionTest(unittest.TestCase):
         self.assertTrue(seeds.isdisjoint(seed for pair in config["evolution"]["validation_pairs"] for seed in pair))
         self.assertLess(max(seeds), config["evolution"]["held_out_seed_base"])
 
+    def test_incomplete_pairs_cannot_reproduce(self):
+        """Never select a genome whose simulator timeout prevented a paired measurement."""
+        conf = load_config()
+        init, operator, _ = random_streams(20)
+        population = initialize_population(conf["ann"], 8, init)
+        settings = dict(conf["evolution"], mutation_probability=0, crossover_probability=0)
+        offspring = next_population(population, [None, None, 1, None, None, None, None, None],
+                                    settings, conf["ann"]["gene_bounds"], operator)
+        np.testing.assert_array_equal(offspring, np.broadcast_to(population[2], population.shape))
+
     def test_worker_timeout_reuses_identical_episode_once(self):
         """Replace only the failed worker and preserve all inputs on retry."""
         config = load_config()

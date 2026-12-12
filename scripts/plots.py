@@ -59,9 +59,14 @@ def distances(config, output):
 
 def records(directories):
     """Read each simulation run's manifest, completed generations and selection."""
-    return [(load_config(path / "manifest.json")["plan"],
-             [load_config(checkpoint) for checkpoint in sorted((path / "generations").glob("*.json"))],
-             load_config(path / "selection.json")) for path in directories]
+    data = []
+    for path in directories:
+        generations = [load_config(checkpoint)
+                       for checkpoint in sorted((path / "generations").glob("*.json"))]
+        if generations:
+            data.append((load_config(path / "manifest.json")["plan"], generations,
+                         generations[-1]["champion"]))
+    return data
 
 
 def csv_file(path, rows):
@@ -89,14 +94,14 @@ def evolution_figures(runs, output):
             groups = [generations for plan, generations, _ in runs if plan["variant"] == variant]
             if not groups:
                 continue
-            n = min(map(len, groups))
-            values = np.asarray([[g["stats"][key] for g in group[:n]] for group in groups])
-            mean = values.mean(axis=0)
-            axis.plot(np.arange(1, n + 1), mean, color=color, label=f"{label} (n={len(groups)})")
-            if len(groups) > 1:
-                sd = values.std(axis=0, ddof=1)
-                axis.fill_between(np.arange(1, n + 1), mean - sd, mean + sd, color=color, alpha=0.17)
-        reference = runs[0][1]
+            n = max(map(len, groups))
+            samples = [[group[i]["stats"][key] for group in groups if i < len(group)] for i in range(n)]
+            mean = np.array([np.mean(sample) for sample in samples])
+            sd = np.array([np.std(sample, ddof=1) if len(sample) > 1 else np.nan for sample in samples])
+            counts = ",".join(str(len(sample)) for sample in samples)
+            axis.plot(np.arange(1, n + 1), mean, color=color, marker="o", label=f"{label} (n={counts})")
+            axis.fill_between(np.arange(1, n + 1), mean - sd, mean + sd, color=color, alpha=0.17)
+        reference = max((group for _, group, _ in runs), key=len)
         for i in range(1, len(reference)):
             if reference[i]["mode"] != reference[i - 1]["mode"]:
                 axis.axvline(i + 0.5, color="0.5", linestyle=":", linewidth=1)
@@ -110,7 +115,9 @@ def pair_comparison(runs, output):
     """Plot paired validation removal and give the exact sign-flip p-value."""
     paired = {variant: {plan["evolution_seed"]: np.mean(
                 [row["percentage_removed"] for row in selected["validation"]])
-                for plan, _, selected in runs if plan["variant"] == variant} for variant in VARIANTS}
+                for plan, generations, selected in runs
+                if plan["variant"] == variant and selected and len(generations) == len(plan["generations"])}
+              for variant in VARIANTS}
     seeds = sorted(set(paired["mutation"]) & set(paired["crossover"]))
     if not seeds:
         return
@@ -132,6 +139,19 @@ def pair_comparison(runs, output):
 
 def tuning_figures(path, output):
     """Compare the preregistered sigma pilots on the common validation set."""
+    if not (path / "summary.json").exists():
+        runs = records(path.glob("sigma-*"))
+        if runs:
+            fig, axis = plt.subplots(figsize=(6, 3.6), layout="constrained")
+            for plan, generations, _ in runs:
+                sigma = plan["settings"]["mutation_sigma"]
+                axis.plot([g["index"] + 1 for g in generations],
+                          [100 * g["stats"]["selected_removal"] for g in generations],
+                          "o-", label=f"σ={sigma:.2f} · observed checkpoints")
+            axis.set(xlabel="Evaluated generation", ylabel="Training winner bucket removal [%]", ylim=(-4, 104))
+            axis.legend(frameon=False)
+            save(fig, output / "mutation-tuning-incomplete")
+        return
     summary = load_config(path / "summary.json")
     tuning = [(row["manifest"]["plan"]["settings"]["mutation_sigma"], row["selection"]["validation"])
               for row in summary]
@@ -148,7 +168,12 @@ def tuning_figures(path, output):
 
 def test_figures(path, output):
     """Plot frozen primary champions, keeping censoring and full clearance distinct."""
-    rows = load_config(path / "metrics.json")
+    all_rows = load_config(path / "metrics.json")
+    rows = [ep for ep in all_rows if "infrastructure_error" not in ep]
+    csv_file(output / "held-out-infrastructure-errors.csv", [
+        {"run": ep["run"], "environment_seed": ep["request"]["environment_seed"],
+         "noise_seed": ep["request"]["noise_seed"], "error": ep["infrastructure_error"]}
+        for ep in all_rows if "infrastructure_error" in ep])
     primary = {v: [ep for ep in rows if ep["primary"] and ep["variant"] == v] for v in VARIANTS}
     fig, axis = plt.subplots(figsize=(5.7, 3.8), layout="constrained")
     labels = [v[0] for v in VARIANTS.values()]

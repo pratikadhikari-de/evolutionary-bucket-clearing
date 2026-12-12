@@ -46,9 +46,10 @@ def request(mode, genes, environment_seed, noise_seed, trace=False):
 class Evaluators:
     """Assign fixed-order batches to one serial queue per Webots instance."""
 
-    def __init__(self, count, directory, config_path, config):
+    def __init__(self, count, directory, config_path, config, *, retain_timeouts=False):
         """Construct host-only score geometry once per training process."""
         self.settings = config["fitness"]
+        self.retain_timeouts = retain_timeouts
         self.distance = DistanceField(config["simulation"], self.settings["spacing_m"])
         self.stack = ExitStack()
         self.workers = [Worker(Path(directory) / f"worker-{index:02}.log", config_path=config_path)
@@ -96,9 +97,26 @@ class Evaluators:
             """Query one worker sequentially and retain original task indices."""
             results = []
             for index in indices:
-                result = self.evaluate(slot, requests[index])
-                result["request"].pop("genome")
-                result.update(score_episode(result, self.distance, self.settings))
+                episode = requests[index]
+                try:
+                    result = self.evaluate(slot, episode)
+                except TimeoutError:
+                    if not self.retain_timeouts:
+                        raise
+                    worker = self.workers[slot]
+                    self.close_worker(slot, *sys.exc_info())
+                    print(f"Webots failed twice for {episode['mode']} "
+                          f"environment={episode['environment_seed']} noise={episode['noise_seed']}; "
+                          "recording a missing measurement", file=sys.stderr, flush=True)
+                    result = {"infrastructure_error": "worker_socket_timeout_after_retry",
+                              "request": {key: value for key, value in episode.items() if key != "genome"}}
+                    replacement = Worker(worker.log.with_name(f"worker-{slot:02}-after-{index:03}.log"),
+                                         config_path=worker.config_path)
+                    self.workers[slot] = replacement
+                    replacement.__enter__()
+                else:
+                    result["request"].pop("genome")
+                    result.update(score_episode(result, self.distance, self.settings))
                 results.append((index, result))
             return results
 
