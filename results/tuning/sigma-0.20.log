@@ -1,0 +1,4 @@
+00 fixed  max F=1.0000 selected R=1.000 validation R=0.0 48.17s
+Webots timeout in /media/pratik/ssd_linux/evolutionary-bucket-clearing/results/tuning/sigma-0.20/workers-from-000/worker-01.log for fixed environment=376851 noise=1535838; retrying once with a fresh process
+Webots failed twice for fixed environment=376851 noise=1535838; recording a missing measurement
+01 fixed  max F=1.0000 selected R=1.000 validation R=0.0 100.84s

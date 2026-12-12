@@ -283,6 +283,32 @@ python scripts/plots.py --study results/final --tuning results/tuning \
 python scripts/summarize.py --results results --output results/FINAL_EXPERIMENT_SUMMARY.md
 ```
 
+## Final mutation pilots and standalone verification
+
+The shared two-generation protocol used evolution seed 131, eight genomes,
+one fixed-layout episode per genome and five independent full-layout
+validation episodes for the generation winner. Last-generation training
+removal was 3/8 for sigma 0.10, 4/7 measured for sigma 0.20 and 4/8
+for sigma 0.40. One sigma 0.20 request failed after a fresh simulator retry.
+All three validation panels recorded 0% removal. The pilots establish no
+preferred sigma for the full task. The study used the prechosen sigma 0.20.
+
+```sh
+python scripts/train.py --config results/tuning/sigma-0.10/config.json \
+  --output /tmp/sigma-020 --seed 131 --variant mutation --workers 3 \
+  --population 8 --episodes 1 --validation-mode full \
+  --curriculum fixed:3 single:2 full:2 --sigma 0.20 --stop-after 2
+TEST_WEBOTS=1 PYTHONPATH=src python -m unittest discover -s tests -v
+```
+
+The extracted staging preview installed the pinned dependencies into a
+fresh virtual environment and fetched the official e-puck assets. All 16
+tests passed, including repeated physical Webots episodes, in 7.963 s
+on the standalone rerun. A separate [turning failure replay](../results/scenarios/README.md#held-out-turning-in-place-failure)
+has four rendered frames. Its virtual-display replay stopped after a
+socket timeout, and the complete trajectory is from the measured
+headless episode with the same genome and seeds.
+
 ## Task-sheet traceability
 
 | Requirement | Status | Evidence or open work |
@@ -296,14 +322,14 @@ python scripts/summarize.py --results results --output results/FINAL_EXPERIMENT_
 | Task 1 · ANN architecture, genotype size/range, mapping figure, memory discussion | PASS | Saved ANN physically verified, network diagram and hand calculation |
 | Task 2 · Normalized fitness, partial completion, aggregation, at least two exploit checks | PASS | Episode and cross-layout tests with distance comparison figure |
 | Task 3 · Parent and survivor selection, pressure, crossover comparison and competing conventions | PARTIAL | Operators tested, paired comparison from two seeds |
-| Task 4 · Mutation math and exploration trade-offs | PARTIAL | Gaussian operator tested, sigma pilots pending |
+| Task 4 · Mutation math and exploration trade-offs | PARTIAL | Three short sigma pilots with matched seeds, full-layout validation all zero |
 | Task 5 · Full EA, pseudocode, diagram, parameter evidence and compute cost | PARTIAL | First physical evolutionary pilot, checkpoint and plots |
 | Task 6 · Five independent runs per final configuration, average best/mean curves with spread | PARTIAL | Three mutation runs and two crossover runs, with two matched seeds |
 | Task 6 · At least five unseen layouts, removal and completion-time distributions, observation-based behaviour analysis | PASS | Nineteen valid evaluations across ten layouts, one simulator error, all valid episodes timed out |
 | Task 7 · Three genuine, diverse successes, replay and position in the test distribution | PARTIAL | One fixed training success reproduced in GUI |
-| Modular code, function docstrings, central configuration and install guide | PARTIAL | Portable setup documented, core modules pending |
+| Modular code, function docstrings, central configuration and install guide | PASS | Source and scripts staged with pinned dependencies, verified standalone tests |
 | One-command seeded experiments, saved genomes, metrics, plots, GUI/headless replay | PARTIAL | Baseline commands and receipts available |
-| Reproducible code, pinned dependencies, raw data, resulting figures | PARTIAL | Initial pins and baseline measurements available |
+| Reproducible code, pinned dependencies, raw data, resulting figures | PASS | Standalone staging, raw receipts, scripts and generated figures |
 | 10–15 page report plus appendices | PARTIAL | Integrated eight-section source, measured final results pending |
 | 20–30 minute presentation including Q&A and live random-seed demonstration | NOT STARTED | Requires real controller and analysis |
 | AI assistance disclosure and every team member able to explain AI-generated work | PARTIAL | [Disclosure](AI_ASSISTANCE.md) started, student reviews pending |

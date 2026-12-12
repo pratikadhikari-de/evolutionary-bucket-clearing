@@ -9,6 +9,7 @@ recorded alongside the raw observations, wheel commands and collection events.
 | [Evolved fixed-layout success](tuning-fixed/sequence/replay.json) | 376851 / 1535838 | 1 of 1, 100% | 6.048 s, clearance | 0 | 11 |
 | [Evolved full-layout partial collection](full-training-partial/replay.json) | 701336 / 1371451 | 1 of 7, 14.29% | 8.064 s, boundary | 1 | 6 |
 | [Full-layout wall-contact failure](wall-timeout/replay.json) | 996653 / 1681161 | 0 of 7, 0% | 60.000 s, time limit | 0 | 93 |
+| [Held-out turning-in-place failure](../held-out/episodes/mutation-37-3000002.json.gz) | 3000002 / 3001002 | 0 of 3, 0% | 60.000 s, time limit | 0 | 0 |
 
 ## Fixed-layout success
 
@@ -86,4 +87,34 @@ and [sensor and wheel traces](wall-timeout/figures/sensors-replay.pdf).
 python scripts/evaluate.py --mode full --seeds 996653 --noise-seed 1681161 \
   --gui --pause --trace --genome results/scenarios/wall-timeout/genome.json \
   --output /tmp/wall-timeout-replay.json
+```
+
+## Held-out turning-in-place failure
+
+The [mutation-only champion](held-out-spin/genome.json) was selected before
+held-out testing. At all 313 sampled wheel commands the signs were opposite.
+The mean left and right commands were −4.124 and +4.389 rad/s. The robot's
+position stayed within a bounding box with a 4.94 mm diagonal. It finished
+2.86 mm from its start. All three buckets remained inside. This 0% result
+tied the other 18 valid held-out results.
+
+The graphical reproduction exported four actual Webots frames before its
+socket timed out. The complete result, wheel traces and positions come
+from the headless episode with the same genome and seeds.
+
+| Time | Photograph |
+|---:|---|
+| 0 s | [Initial arena](held-out-spin/frame-0000.jpg) |
+| 9.984 s | [First turning snapshot](held-out-spin/frame-0208.jpg) |
+| 30.000 s | [Second turning snapshot](held-out-spin/frame-0625.jpg) |
+| 50.016 s | [Third turning snapshot](held-out-spin/frame-1042.jpg) |
+
+[Robot and bucket trajectories](held-out-spin/figures/trajectory-mutation-37-3000002.pdf)
+and [sensor and wheel traces](held-out-spin/figures/sensors-mutation-37-3000002.pdf).
+
+```sh
+BUCKET_WEBOTS_EPISODE_TIMEOUT=300 python scripts/evaluate.py \
+  --config results/held-out/config.json --mode full --seeds 3000002 \
+  --noise-seed 3001002 --gui --pause --trace \
+  --genome results/scenarios/held-out-spin/genome.json --output /tmp/turning-replay.json
 ```

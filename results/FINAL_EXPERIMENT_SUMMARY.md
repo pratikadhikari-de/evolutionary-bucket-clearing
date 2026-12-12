@@ -52,11 +52,11 @@ Recorded held-out infrastructure errors: 1. Simulator termination on the time li
 
 3. **Crossover effect.** The paired validation difference (crossover minus mutation) on 2 complete pairs was +0.00 percentage points (two-sided exact sign-flip p=1.000). Given the realized sample and missing simulator receipts, this is inconclusive.
 
-4. **Mutation setting.** The pilot receipts by sigma are 0.10 (2 saved generations, 37.50% mean training removal and 0.00% validation removal in the last generation) · 0.20 (1 saved generations, 12.50% mean training removal and 0.00% validation removal in the last generation). The final configuration uses the prechosen sigma 0.20. The pilots provide no empirical optimum for unseen multi-bucket layouts.
+4. **Mutation setting.** The pilot receipts by sigma are 0.10 (2 saved generations, 37.50% mean training removal and 0.00% validation removal in the last generation) · 0.20 (2 saved generations, 57.14% mean training removal and 0.00% validation removal in the last generation) · 0.40 (2 saved generations, 50.00% mean training removal and 0.00% validation removal in the last generation). The final configuration uses the prechosen sigma 0.20. The pilots provide no empirical optimum for unseen multi-bucket layouts.
 
 5. **Generalization.** There were 0 full held-out clearances across 19 valid trials on 10 unseen layouts. The table above reports the observed removal percentage, sample standard deviation and coverage separately for each frozen controller.
 
-6. **Emergent behaviour.** In the fixed replay the robot drove toward the bucket, then pushed it through the east opening in 6.048 s of graphical replay. Close wheel speeds averaged 2.987/2.968 rad/s and central camera response was 1.0 at all 32 clean sampled observations. An evolved training individual pushed one of seven buckets through the north opening at 7.248 s and left the arena at 8.064 s. The two graphical receipts document these outcomes.
+6. **Emergent behaviour.** In the fixed replay the robot drove toward the bucket, then pushed it through the east opening in 6.048 s of graphical replay. Close wheel speeds averaged 2.987/2.968 rad/s and central camera response was 1.0 at all 32 clean sampled observations. An evolved training individual pushed one of seven buckets through the north opening at 7.248 s and left the arena at 8.064 s. [Graphical receipts](scenarios/README.md).
 
 7. **Light.** Both clean light channels were zero at all 32 samples in the fixed successful replay. That episode cannot establish use of the light. The light sensor was independently verified during Phase B. A controlled light intervention would be needed to infer causal use.
 
@@ -64,7 +64,7 @@ Recorded held-out infrastructure errors: 1. Simulator termination on the time li
 
 9. **Failure modes.** Full-layout training recorded 138 time-limit stops and 18 boundary exits across 156 valid episodes. Timeout and wall/jamb contact can co-occur. The contact metric counts contact episodes and does not identify which object was hit. The graphical wall replay had 93 contact events, 0/7 buckets removed and termination 'timeout' after 60.000 s. [Wall-contact trajectory and replay](scenarios/README.md#full-layout-wall-contact-failure).
 
-10. **Limits.** Sparse safe collections and the gap between the fixed and random tasks restrict the conclusions. The controller has 13 instantaneous sensor features and no recurrent state. Whether memory would improve these observed failures remains untested.
+10. **Limits.** Sparse safe collections and the gap between the fixed and random tasks restrict the conclusions. The controller has 13 instantaneous sensor features and no recurrent state. Whether memory would improve these observed failures remains untested. [Held-out turning replay](scenarios/README.md#held-out-turning-in-place-failure).
 
 11. **Evidence-supported follow-up.** The north-exit replay maintained forward motion through the opening after a collection. Test safe gap recovery and recovery from persistent turning in the training curriculum. More paired evolution seeds and independent noisy validation layouts would narrow uncertainty. These are hypotheses for future experiments.
 

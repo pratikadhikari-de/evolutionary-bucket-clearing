@@ -230,7 +230,7 @@ def report(results, held_out, frozen, runs, motion):
         "it through the east opening in 6.048 s of graphical replay. Close wheel speeds averaged "
         "2.987/2.968 rad/s and central camera response was 1.0 at all 32 clean sampled observations. "
         "An evolved training individual pushed one of seven buckets through the north opening at "
-        "7.248 s and left the arena at 8.064 s. The two graphical receipts document these outcomes.", "",
+        "7.248 s and left the arena at 8.064 s. [Graphical receipts](scenarios/README.md).", "",
         "7. **Light.** Both clean light channels were zero at all 32 samples in the fixed successful "
         "replay. That episode cannot establish use of the light. The light sensor was independently "
         "verified during Phase B. A controlled light intervention would be needed to infer causal use.", "",
@@ -252,7 +252,8 @@ def report(results, held_out, frozen, runs, motion):
            if wall_replay else ""), "",
         "10. **Limits.** Sparse safe collections and the gap between the fixed and random tasks restrict "
         "the conclusions. The controller has 13 instantaneous sensor features and no recurrent state. "
-        "Whether memory would improve these observed failures remains untested.", "",
+        "Whether memory would improve these observed failures remains untested. "
+        "[Held-out turning replay](scenarios/README.md#held-out-turning-in-place-failure).", "",
         "11. **Evidence-supported follow-up.** The north-exit replay maintained forward motion through "
         "the opening after a collection. Test safe gap recovery and recovery from persistent "
         "turning in the training curriculum. More paired evolution seeds and independent noisy "
