@@ -110,6 +110,57 @@ def held_out_motion(results, held_out):
     return rows
 
 
+def screening(results):
+    """Report the supplementary search without pooling it with the original split."""
+    folder = results / "shortlist"
+    plan = read(folder / "plan.json")
+    if not plan:
+        return []
+    lines = ["", "## Exploratory screen of saved offspring", "",
+             "The [plan](shortlist/plan.json) lists four full-layout and four fixed-layout "
+             "offspring ranked within their task by training removal, net bucket progress "
+             "and robot displacement. Each source generation had complete, boundary-free "
+             "training measurements for that member. Initial genomes were excluded. "
+             "The robot displacement criterion only breaks screening ties. "
+             "The original fitness and held-out selection remain unchanged.", "",
+             "Five shared new validation layouts per candidate. Eligibility requires five "
+             "measurements without boundary violations. Selection prefers removal, then "
+             "fewer compact spins, then net progress. A timeout is incomplete.", "",
+             "| Split and candidate | Valid | Missing receipts | Safe removals (buckets) | "
+             "Boundary | Compact spin | Complete | Timeout | Contacts |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for split in ("validation", "test"):
+        rows = read(folder / f"{split}.json", [])
+        for i in sorted({r["candidate"] for r in rows}):
+            group = [r for r in rows if r["candidate"] == i]
+            good = measurements(group)
+            removed = sum(r["removed_buckets"] for r in good if not r["boundary_violation"])
+            lines.append(f"| {split} {i} | {len(good)} | {len(group)-len(good)} | {removed} | "
+                         f"{sum(r['boundary_violation'] for r in good)} | "
+                         f"{sum(r['compact_spin'] for r in good)} | {sum(r['complete'] for r in good)} | "
+                         f"{sum(r['termination']=='timeout' for r in good)} | "
+                         f"{sum(r['collisions'] for r in good)} |")
+    frozen = read(folder / "frozen.json")
+    if frozen:
+        i = frozen["candidate"]
+        candidate = plan["candidates"][i]
+        lines += ["", f"Candidate {i}, member {candidate['member']} of "
+                  f"[{candidate['source']}]({candidate['source']}), was "
+                  "[frozen](shortlist/frozen.json) before testing. "
+                  "[Saved ANN](shortlist/genome.json) · [Validation](shortlist/validation.json) · "
+                  "[Fresh test](shortlist/test.json)."]
+        test = measurements(read(folder / "test.json", []))
+        if test:
+            lines += ["", f"Across {len(test)} measured unseen episodes, mean raw removal was "
+                      f"{mean(r['percentage_removed'] for r in test):.2f}%. "
+                      f"{sum(r['removed_buckets'] for r in test if r['boundary_violation'])} "
+                      "buckets were collected in boundary-violating trials. "
+                      "Different layouts prevent a paired comparison with the original freeze."]
+    else:
+        lines += ["", "No frozen exploratory test selection is available."]
+    return lines
+
+
 def report(results, held_out, frozen, runs, motion):
     """Describe available cohort coverage and answer the eleven analysis questions."""
     training = [row for _, generations, _ in runs for g in generations for row in g["episodes"]]
@@ -275,6 +326,7 @@ def report(results, held_out, frozen, runs, motion):
         "scenario. The partial full-layout replay is recorded as a boundary violation. "
         "The scenario index identifies the test distribution status for each replay.",
     ]
+    lines.extend(screening(results))
     return "\n".join(lines) + "\n"
 
 

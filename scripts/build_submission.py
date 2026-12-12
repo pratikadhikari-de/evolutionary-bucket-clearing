@@ -15,6 +15,7 @@ SOURCES = (
     "baseline/e-puck/controllers/e-puck/*.c", "baseline/e-puck/worlds/e-puck.wbt",
     "tests/test_*.py",
     "docs/AI_ASSISTANCE.md", "docs/DESIGN_DECISIONS.md", "docs/QA_PREPARATION.md",
+    "results/shortlist/**/*", "results/shortlist.log", "results/resume.log",
     "results/deadline-config.json", "results/final-study.log",
     "results/FINAL_EXPERIMENT_SUMMARY.md", "results/final/**/*", "results/held-out/**/*",
     "results/figures/**/*", "results/scenarios/**/*", "results/tuning/**/*",
@@ -25,7 +26,7 @@ SOURCES = (
 )
 SCRIPT_NAMES = (
     "benchmark", "build_submission", "evaluate", "fetch_webots_robot", "held_out",
-    "plots", "prepare_upstream_sample", "study", "summarize", "train",
+    "plots", "prepare_upstream_sample", "shortlist", "study", "summarize", "train",
 )
 SUFFIXES = {".c", ".csv", ".gz", ".jpg", ".json", ".jsonl", ".log", ".md", ".pdf", ".png",
             ".proto", ".py", ".txt", ".wbt"}

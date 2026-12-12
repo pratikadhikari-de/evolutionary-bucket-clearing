@@ -25,3 +25,8 @@ code review remain to be confirmed.
 Codex resumed the study, prioritized crossover seed 51 under the revised time
 limit, verified matching schedules and regenerated the paired statistics.
 No student review or individual-submission approval is inferred.
+
+Codex implemented the training-only shortlist, separate validation and test
+panel, screening tests, generated summary and package changes. Review how a
+boundary violation or a missing measurement excludes a candidate and why
+mobility alone does not demonstrate clearance.

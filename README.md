@@ -161,6 +161,25 @@ See the [experimental evidence index](results/FINAL_EXPERIMENT_SUMMARY.md)
 and [graphical replay instructions](results/scenarios/README.md).
 
 
+## Additional screening under the deadline
+
+The paired study completed seeds 23, 37 and 51 in both variants. Seeds 11 and
+79 are incomplete. The original held-out freeze predates the third pair.
+Recreate the separate screen from the saved training checkpoints in a new
+directory. This uses the standard full arena for validation and testing.
+
+```sh
+BUCKET_WEBOTS_EPISODE_TIMEOUT=30 python scripts/shortlist.py --workers 8 \
+  --results results --output /tmp/bucket-screen
+```
+
+The plan identifies each saved generation, member and genome hash.
+Validation requires five measured trials with zero boundary exits.
+The ranking favors removal, then fewer compact spins, then net progress.
+A time limit with zero removals is still a failure. The screen does not
+replace the earlier test panel. Each compressed JSON contains one raw trial,
+including the trajectory when Webots returned measurements.
+
 ## Upstream
 
 The sample world, C controller, and Makefile are copied unchanged from

@@ -359,3 +359,14 @@ The README plots and summary commands regenerated `results/figures/` and
 were 0 pp (sign-flip p = 1). Seeds 11 and 79 remain incomplete for both variants.
 The original test freeze is unchanged. Unit discovery passed 18 tests with
 the optional physical integration test skipped in this check.
+
+## Supplemental screen · implementation PASS, measurements pending
+
+`scripts/shortlist.py` selected eight distinct saved offspring using training
+records only. See `results/shortlist/plan.json` for hashes, checkpoint members
+and disjoint validation/test seeds. The README command started eight workers.
+`scripts/build_submission.py` stages the extra evidence. From a separate ZIP
+extraction in /tmp, with the existing Python environment and copied Webots
+assets, `PYTHONPATH=src TEST_WEBOTS=1 python -m unittest discover -s tests -v`
+passed 19 tests in 17.064 s, including physical reset, actuation, sensors
+and the selection exclusions. See `results/verification/shortlist-webots-tests.log`.
